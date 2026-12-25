@@ -24,8 +24,8 @@
     },
     "id": {
       "type": "string",
-      "pattern": "^[a-z0-9-]+/[a-z0-9-]+$",
-      "description": "成员slug/曲目slug，必须与目录路径一致"
+      "pattern": "^[\\u4e00-\\u9fffA-Za-z0-9]+/[\\u4e00-\\u9fffA-Za-z0-9]+$",
+      "description": "成员名/曲目名，必须与目录路径一致"
     },
     "title": {
       "type": "string",

@@ -1,6 +1,6 @@
 name: 数据修正 / 版权移除
 description: 修正已有曲目信息，或申请移除歌词
-title: "[Fix] 成员名/曲目slug - 简述"
+title: "[Fix] 成员名/曲目名 - 简述"
 labels: ["data:fix"]
 body:
   - type: dropdown
@@ -19,8 +19,8 @@ body:
     id: target
     attributes:
       label: 目标曲目 id
-      description: 形如 luo-tianyi/66ccff
-      placeholder: luo-tianyi/66ccff
+      description: 形如 洛天依/66CCFF
+      placeholder: 洛天依/66CCFF
     validations:
       required: true
 

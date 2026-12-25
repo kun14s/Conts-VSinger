@@ -5,7 +5,7 @@ Conts-VSinger 数据校验脚本
 校验层级：
   1. JSON Schema 校验（song.schema.json / member.schema.json，含 format 校验）
   2. id 与目录路径一致（成员 id == 目录名；曲目 id == 成员slug/曲目slug）
-  3. slug 正则（全小写、- 分隔、仅 [a-z0-9-]）
+  3. 目录名正则（只允许中文、A-Z a-z 0-9）
   4. 全局 id 去重
   5. 占位/空值检查（source 为空、releaseDate=1970-01-01、作词作曲为空、Lyrics.txt 留“待填写”）
   6. Lyrics.txt 存在性与 lyricsType 一致性
@@ -31,8 +31,9 @@ ROOT = Path(__file__).resolve().parent.parent
 MEMBERS_DIR = ROOT / "members"
 SCHEMA_DIR = ROOT / "schema"
 
-SLUG_RE = re.compile(r"^[a-z0-9-]+$")
-ID_RE = re.compile(r"^[a-z0-9-]+/[a-z0-9-]+$")
+# 目录名允许的字符：中文、A-Z a-z 0-9（与 tools/new_song.py 保持一致）
+FOLDER_RE = re.compile(r"^[\u4e00-\u9fffA-Za-z0-9]+$")
+ID_RE = re.compile(r"^[\u4e00-\u9fffA-Za-z0-9]+/[\u4e00-\u9fffA-Za-z0-9]+$")
 
 # 脚手架留下、必须在上线前替换掉的占位值
 PLACEHOLDER_DATE = "1970-01-01"
@@ -203,8 +204,8 @@ def main():
     for member_dir in sorted(p for p in MEMBERS_DIR.iterdir() if p.is_dir()):
         slug = member_dir.name
 
-        if not SLUG_RE.match(slug):
-            report.err(f"members/{slug}: 成员目录名不符合 slug 规范")
+        if not FOLDER_RE.match(slug):
+            report.err(f"members/{slug}: 成员目录名含非法字符（只允许中文、A-Z a-z 0-9）")
 
         member_json = member_dir / "member.json"
         member_data = {}
@@ -241,8 +242,8 @@ def main():
         for song_dir in sorted(p for p in songs_dir.iterdir() if p.is_dir()):
             song_slug = song_dir.name
 
-            if not SLUG_RE.match(song_slug):
-                report.err(f"members/{slug}/songs/{song_slug}: 曲目目录名不符合 slug 规范")
+            if not FOLDER_RE.match(song_slug):
+                report.err(f"members/{slug}/songs/{song_slug}: 曲目目录名含非法字符（只允许中文、A-Z a-z 0-9）")
 
             contents = song_dir / "Contents.json"
             if not contents.exists():
@@ -261,7 +262,7 @@ def main():
             if sid != expected_id:
                 report.err(f"{rel(contents)}: id={sid!r} 与路径 {expected_id!r} 不一致")
             if sid and not ID_RE.match(sid):
-                report.err(f"{rel(contents)}: id={sid!r} 不符合 slug/slug 格式")
+                report.err(f"{rel(contents)}: id={sid!r} 不符合「成员名/曲目名」格式")
 
             if sid in seen_song_ids:
                 report.err(

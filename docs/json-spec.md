@@ -11,7 +11,7 @@
 | 字段 | 类型 | 说明 |
 |---|---|---|
 | schemaVersion | string | 固定 "1.0" |
-| id | string | <成员slug>/<曲目slug>，必须与路径一致 |
+| id | string | <成员名>/<曲目名>，必须与路径一致 |
 | title | string | 曲目主标题 |
 | singer | string | 演唱的 VSinger 成员中文名，须与成员目录的 name 一致 |
 | releaseDate | string | YYYY-MM-DD |
@@ -76,7 +76,7 @@ copyright：
 
 | 字段 | 类型 | 说明 |
 |---|---|---|
-| id | string | 成员 slug，须与目录名一致 |
+| id | string | 成员名，须与目录名一致 |
 | name | string | 中文名 |
 | nameEn | string | 英文名 |
 | engine | string | 声库引擎，如 VOCALOID 3/4、ACE、Synthesizer V |
@@ -100,7 +100,7 @@ CI：`.github/workflows/validate.yml`
 校验层级：
 1. JSON Schema（含 `format` 校验，如 `source` 必须是合法 URI）
 2. id 与路径一致
-3. slug 正则
+3. 目录名正则（只允许中文、A-Z a-z、0-9）
 4. 全局 id 去重
 5. 占位/空值拦截（`source` 为空、`releaseDate` 为 `1970-01-01`、`lyricist`/`composer` 为空、`Lyrics.txt` 残留“待填写”）
 6. `Lyrics.txt` 与 lyricsType 一致性

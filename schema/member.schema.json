@@ -9,8 +9,8 @@
   "properties": {
     "id": {
       "type": "string",
-      "pattern": "^[a-z0-9-]+$",
-      "description": "成员 slug，全小写、- 分隔"
+      "pattern": "^[\\u4e00-\\u9fffA-Za-z0-9]+$",
+      "description": "成员目录名，等于成员名本身（中文、A-Z a-z 0-9）"
     },
     "name": {
       "type": "string",

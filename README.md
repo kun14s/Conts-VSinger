@@ -14,15 +14,15 @@
 
 ```text
 members/
-└── luo-tianyi/ # 成员 slug
+└── 洛天依/ # 成员目录 = 成员名
     ├── member.json # 成员基本信息
     └── songs/
-        └── 66ccff/ # 曲目 slug
+        └── 人是猫/ # 曲目目录 = 曲目标题
             ├── Contents.json # 曲目基本信息（P主、发布日、链接等）
             └── Lyrics.txt # 歌词（可选，受版权约束）
 ```
 
-- 成员与曲目 slug 全小写、- 分隔、仅 `a-z0-9-`，中文名转拼音。
+- 目录名就是名字本身：不做拼音、不转小写，只允许**中文、A-Z a-z、0-9**，空格与符号会被去掉。
 - 命名规则见 [`docs/naming.md`](./docs/naming.md)。
 - 字段规范见 [`docs/json-spec.md`](./docs/json-spec.md) 与 [`schema/`](./schema/)。
 
@@ -44,7 +44,7 @@ pip install -r requirements.txt
 python tools/new_song.py "乐正绫" "直到最后一天"
 ```
 
-- 填写 `members/yuezheng-ling/songs/zhi-dao-zui-hou-yi-tian/Contents.json`
+- 填写 `members/乐正绫/songs/直到最后一天/Contents.json`
 - 如需收录歌词，确认版权状态后再填 `Lyrics.txt`
 
 ```bash
@@ -64,7 +64,7 @@ python tools/build_index.py         # 重建 songs.json 与 members/index.md
 
 | 字段 | 说明 |
 |---|---|
-| id | 成员slug/曲目slug，必须与路径一致 |
+| id | 成员名/曲目名，必须与路径一致 |
 | title / titleAlt | 歌名 / 别名、译名、罗马音 |
 | singer | 演唱的 VSinger 成员 |
 | releaseDate | YYYY-MM-DD |
@@ -107,7 +107,7 @@ python tools/build_index.py         # 重建 songs.json 与 members/index.md
 ## 贡献指南
 
 - 提交前请阅读 [`CONTRIBUTING.md`](./CONTRIBUTING.md)。
-- PR 必须通过 CI 校验（JSON Schema、slug 规范、id 去重）。
+- PR 必须通过 CI 校验（JSON Schema、目录名规范、id 去重、索引同步）。
 - 版权争议请走 [`LYRICS_LICENSE.md`](./LYRICS_LICENSE.md) 中的移除流程，不要直接开 PR 删改。
 
 ---

@@ -95,7 +95,7 @@ def build_member_md(members, songs):
         name = m.get("name")
         lines.append(f"## {name}（{m.get('nameEn')}）")
         lines.append("")
-        lines.append(f"- slug: {m.get('id')}")
+        lines.append(f"- id: {m.get('id')}")
         lines.append(f"- 引擎: {m.get('engine')}")
         lines.append(f"- 曲目数: {len(by_singer.get(name, []))}")
         lines.append("")

@@ -5,12 +5,17 @@ Conts-VSinger 曲目脚手架
 用法：
   python tools/new_song.py "洛天依" "直到最后一天"
   python tools/new_song.py "洛天依" "66CCFF" --bv BV1xx411c7xx
-  python tools/new_song.py --member "言和" "某曲目"     # 仅创建/补齐成员
+  python tools/new_song.py --member "言和"              # 仅创建/补齐成员
   python tools/new_song.py "洛天依" "某曲目" --dry-run  # 只打印将生成什么
+
+命名规则：
+  - 成员目录名 = 第一个参数原样（如 洛天依 → members/洛天依/）
+  - 曲目目录名 = 第二个参数原样（如 直到最后一天 → songs/直到最后一天/）
+  - 目录名只保留 中文、A-Z a-z 0-9；空格与其他符号会被去掉，其余原样保留
+  - 不做拼音转换，不做大小写转换
 
 行为：
   - 成员目录不存在则创建，并生成 member.json 骨架
-  - 曲目 slug 由标题自动转拼音（全小写、- 分隔）
   - 已存在的文件不覆盖（幂等），只提示
   - 默认 lyricsType=external，生成占位 Lyrics.txt
 """
@@ -21,24 +26,11 @@ import re
 import sys
 from pathlib import Path
 
-try:
-    from pypinyin import lazy_pinyin
-except ImportError:
-    print("缺少依赖：pip install pypinyin", file=sys.stderr)
-    sys.exit(2)
-
 ROOT = Path(__file__).resolve().parent.parent
 MEMBERS_DIR = ROOT / "members"
 
-# 成员中文名 → slug 的保留映射（新增成员请在此登记，保证 slug 稳定）
-MEMBER_SLUGS = {
-    "洛天依": "luo-tianyi",
-    "言和": "yan-he",
-    "乐正绫": "yuezheng-ling",
-    "乐正龙牙": "yuezheng-longya",
-    "徵羽摩柯": "zhiyu-moke",
-    "墨清弦": "mo-qingxian",
-}
+# 目录名允许的字符：中文 + A-Z a-z 0-9
+ALLOWED_CHARS = re.compile(r"[\u4e00-\u9fffA-Za-z0-9]")
 
 MEMBER_ENGINE = {
     "洛天依": "VOCALOID 3/4",
@@ -59,21 +51,9 @@ MEMBER_EN = {
 }
 
 
-def to_slug(text: str) -> str:
-    """中文/英文混合标题 → slug：全小写、- 分隔、仅 [a-z0-9-]。"""
-    # 先按非字母数字切分，保留中文片段给 pinyin
-    parts = re.split(r"[^0-9A-Za-z\u4e00-\u9fff]+", text)
-    tokens = []
-    for part in parts:
-        if not part:
-            continue
-        if re.search(r"[\u4e00-\u9fff]", part):
-            tokens.extend(lazy_pinyin(part))
-        else:
-            tokens.append(part)
-    slug = "-".join(t.lower() for t in tokens if t)
-    slug = re.sub(r"-{2,}", "-", slug).strip("-")
-    return slug
+def to_folder_name(text: str) -> str:
+    """把参数变成合法目录名：只保留中文、字母、数字，其余字符直接丢弃。"""
+    return "".join(ALLOWED_CHARS.findall(text))
 
 
 def write_if_absent(path: Path, content: str, dry_run: bool):
@@ -88,18 +68,24 @@ def write_if_absent(path: Path, content: str, dry_run: bool):
     print(f"  写入: {path.relative_to(ROOT)}")
 
 
-def ensure_member(name: str, dry_run: bool) -> str:
-    slug = MEMBER_SLUGS.get(name)
-    if not slug:
-        slug = to_slug(name)
-        print(f"   成员 {name!r} 未在 MEMBER_SLUGS 登记，临时生成 slug={slug!r}")
-        print("    请把该映射加入 tools/new_song.py 的 MEMBER_SLUGS 以固定 slug。")
+def folder_of(name: str, kind: str) -> str:
+    folder = to_folder_name(name)
+    if folder != name:
+        print(f"   提示：{kind}名 {name!r} 含不允许的字符，目录名取 {folder!r}")
+    if not folder:
+        print(f"错误：{kind}名 {name!r} 去掉非法字符后为空", file=sys.stderr)
+        sys.exit(1)
+    return folder
 
-    member_dir = MEMBERS_DIR / slug
+
+def ensure_member(name: str, dry_run: bool) -> str:
+    folder = folder_of(name, "成员")
+
+    member_dir = MEMBERS_DIR / folder
     member_json = member_dir / "member.json"
 
     member_data = {
-        "id": slug,
+        "id": folder,
         "name": name,
         "nameEn": MEMBER_EN.get(name, name),
         "aliases": [],
@@ -107,19 +93,22 @@ def ensure_member(name: str, dry_run: bool) -> str:
         "language": "zh-CN",
         "links": {},
     }
+    if not MEMBER_ENGINE.get(name):
+        print(f"   提示：引擎未知，member.json 的 engine 需手工填写（当前为空）")
     write_if_absent(
         member_json,
         json.dumps(member_data, ensure_ascii=False, indent=2) + "\n",
         dry_run,
     )
-    (member_dir / "songs").mkdir(parents=True, exist_ok=True)
-    return slug
+    if not dry_run:
+        (member_dir / "songs").mkdir(parents=True, exist_ok=True)
+    return folder
 
 
 def main():
     parser = argparse.ArgumentParser(description="Conts-VSinger 曲目脚手架")
-    parser.add_argument("member", nargs="?", help="成员中文名")
-    parser.add_argument("title", nargs="?", help="曲目标题")
+    parser.add_argument("member", nargs="?", help="成员名（原样作为目录名）")
+    parser.add_argument("title", nargs="?", help="曲目标题（原样作为目录名）")
     parser.add_argument("--member-only", action="store_true", help="仅创建成员目录")
     parser.add_argument("--bv", default="", help="B站 BV 号")
     parser.add_argument("--date", default="", help="发布日期 YYYY-MM-DD")
@@ -140,16 +129,16 @@ def main():
         parser.print_help()
         sys.exit(1)
 
-    member_slug = ensure_member(args.member, args.dry_run)
-    song_slug = to_slug(args.title)
-    song_dir = MEMBERS_DIR / member_slug / "songs" / song_slug
+    member_folder = ensure_member(args.member, args.dry_run)
+    song_folder = folder_of(args.title, "曲目")
+    song_dir = MEMBERS_DIR / member_folder / "songs" / song_folder
 
     print(f"创建曲目：{args.member} / {args.title}")
-    print(f"  slug: {member_slug}/{song_slug}")
+    print(f"  id: {member_folder}/{song_folder}")
 
     contents = {
         "schemaVersion": "1.0",
-        "id": f"{member_slug}/{song_slug}",
+        "id": f"{member_folder}/{song_folder}",
         "title": args.title,
         "titleAlt": [],
         "singer": args.member,
@@ -191,11 +180,11 @@ def main():
 
     print("\n注意：脚手架产出默认是不合格状态，validate.py 会报错，直到你补齐：")
     print("  - releaseDate（真实发布日期）")
-    print("  - producers.lyricist / composers（作词、作曲）")
+    print("  - producers.lyricist / composer（作词、作曲）")
     print("  - source（信息来源链接）")
     print("  - Lyrics.txt 里的“待填写来源链接”替换为真实链接")
     print("\n下一步：")
-    print(f"  1. 填写 members/{member_slug}/songs/{song_slug}/Contents.json")
+    print(f"  1. 填写 members/{member_folder}/songs/{song_folder}/Contents.json")
     print("   2. 如确认歌词可收录，改 lyricsType 并写入 Lyrics.txt")
     print("   3. python tools/validate.py && python tools/build_index.py")
 

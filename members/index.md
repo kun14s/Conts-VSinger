@@ -4,7 +4,7 @@
 
 ## 洛天依（Luo Tianyi）
 
-- slug: luo-tianyi
+- id: 洛天依
 - 引擎: VOCALOID 3/4
 - 曲目数: 1
 

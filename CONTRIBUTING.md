@@ -23,8 +23,9 @@ cd Conts-VSinger
 pip install -r requirements.txt
 
 python tools/new_song.py "乐正绫" "直到最后一天"
+# 生成 members/乐正绫/songs/直到最后一天/（目录名 = 参数原样，不转拼音）
 # 脚手架产出默认不合格，validate.py 会逐条告诉你要补什么：
-# 填 members/yuezheng-ling/songs/zhi-dao-zui-hou-yi-tian/Contents.json
+# 填 members/乐正绫/songs/直到最后一天/Contents.json
 # 按需填写 Lyrics.txt（external 时把占位链接换成真实来源链接）
 ```
 
@@ -33,10 +34,10 @@ python tools/validate.py --strict      # 与 CI 一致
 python tools/build_index.py            # 重建 songs.json 与 members/index.md
 python tools/build_index.py --check    # 确认索引已同步（CI 也跑这一步）
 
-git checkout -b add-song-zhi-dao-zui-hou-yi-tian
+git checkout -b add-song-zhidaozuihouyitian
 git add .
 git commit -m "feat: 新增 乐正绫 - 直到最后一天"
-git push origin add-song-zhi-dao-zui-hou-yi-tian
+git push origin add-song-zhidaozuihouyitian
 ```
 
 然后开 PR。
@@ -53,9 +54,9 @@ git push origin add-song-zhi-dao-zui-hou-yi-tian
 
 ## 3. 新增曲目检查清单
 
-- [ ] 成员 slug 已在 `tools/new_song.py` 的 `MEMBER_SLUGS` 登记
-- [ ] 曲目目录 slug 符合 `docs/naming.md`
-- [ ] `Contents.json` 的 id 等于 `<成员slug>/<曲目slug>`，与路径一致
+- [ ] 成员目录名 = 成员名本身（只允许中文、A-Z a-z、0-9）
+- [ ] 曲目目录名 = 曲目标题本身，符合 `docs/naming.md`
+- [ ] `Contents.json` 的 id 等于 `<成员名>/<曲目名>`，与路径一致
 - [ ] `releaseDate` 为真实日期，不是占位的 `1970-01-01`
 - [ ] `producers` 的 `lyricist` 与 `composer` 已填
 - [ ] `source` 填了信息来源链接
@@ -113,7 +114,7 @@ docs: 补充 lyrics_format 示例
 
 - 不要手改 `songs.json` 或 `members/index.md`（它们由 `build_index.py` 生成）
 - 不要在 external 的 `Lyrics.txt` 里放歌词正文
-- 不要改已合并的 slug（会导致外部链接失效）
+- 不要改已合并的目录名与 id（会导致外部链接失效）
 - 不要用中文、大写、下划线做目录名
 - 不要提交 `.env`、密钥、临时文件
 

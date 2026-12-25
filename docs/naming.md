@@ -1,85 +1,77 @@
 # 命名规范
 
-本文件规定目录、slug、文件命名规则。CI 与 `tools/validate.py` 会强制校验，请勿偏离。
+本文件规定目录与文件命名规则。CI 与 `tools/validate.py` 会强制校验，请勿偏离。
 
 ---
 
 ## 1. 总原则
 
-- 全小写
-- 仅允许 [a-z0-9-]
-- 用 `-` 分隔，不用下划线、空格、中文
-- slug 一旦合并，不可更改（外部链接会失效）
+- **目录名就是名字本身**：不做拼音转换、不转小写、不加分隔符。
+- 只允许三类字符：**中文、A-Z a-z、0-9**。
+- 空格、连字符 `-`、下划线 `_`、括号、标点等一律**去掉**（不替换成 `-`）。
+- 目录名一旦合并，不可更改（外部链接与 id 会失效）。
 
 ---
 
-## 2. 成员 slug
-
-成员 slug 固定，由 `tools/new_song.py` 的 `MEMBER_SLUGS` 登记表维护，不允许拼音自动生成。
-
-当前保留名单：
-
-| 中文名 | slug | 英文名 |
-|---|---|---|
-| 洛天依 | luo-tianyi | Luo Tianyi |
-| 言和 | yan-he | Yan He |
-| 乐正绫 | yuezheng-ling | Yuezheng Ling |
-| 乐正龙牙 | yuezheng-longya | Yuezheng Longya |
-| 徵羽摩柯 | zhiyu-moke | Zhiyu Moke |
-| 墨清弦 | mo-qingxian | Mo Qingxian |
-
-- 新增成员流程：
-1. 在 `tools/new_song.py` 的 `MEMBER_SLUGS` / `MEMBER_EN` / `MEMBER_ENGINE` 中登记
-2. 跑 `python tools/new_song.py --member "新成员名"`
-3. 提交 `member.json`
-
-- 未登记的成员，脚手架会临时生成 slug 并警告，但该 slug 不应合入 main。
-
----
-
-## 3. 曲目 slug
-
-- 由标题自动转拼音生成，规则：
-
-- 中文片段逐字转拼音
-- 英文/数字片段保留原样
-- 非字母数字中文的分隔符统一转为 -
-- 连续 - 合并为一个，首尾 - 去除
-
-- 示例：
-
-| 标题 | slug |
-|---|---|
-| 66CCFF | 66ccff |
-| 直到最后一天 | zhi-dao-zui-hou-yi-tian |
-| 权御天下 | quan-yu-tian-xia |
-| 凉雨 | liang-yu |
-| 世末歌者 | shi-mo-ge-zhe |
-
-生成方式：`python tools/new_song.py "歌手" "标题"`
-
-若自动生成的 slug 不理想（如多音字、英文缩写），可手工指定，但必须：
-
-- 仍符合 [a-z0-9-]
-- 在 PR 说明中写明理由
-- 一旦合并不可再改
-
----
-
-## 4. 目录结构
+## 2. 成员目录
 
 ```text
-members/<成员slug>/
+members/<成员名>/
   member.json
   songs/
-    <曲目slug>/
+    <曲目名>/
       Contents.json
       Lyrics.txt
 ```
 
-成员目录名必须等于 `member.json` 的 id。
-曲目目录名必须等于 `Contents.json` 的 id 的后半段。
-id 整体格式为 `<成员slug>/<曲目slug>`。
+成员目录名 = `tools/new_song.py` 的第一个参数：
+
+```bash
+python tools/new_song.py "洛天依"        # → members/洛天依/
+python tools/new_song.py "言和"          # → members/言和/
+python tools/new_song.py "乐正绫"        # → members/乐正绫/
+```
+
+`member.json` 的 `id` 必须等于目录名，例如 `"id": "洛天依"`。
+
+- 新成员不需要在脚本里登记；传入名字即可建目录。
+- 引擎未知时脚手架把 `engine` 留空，`validate.py` 会报错提醒你补。
+
+---
+
+## 3. 曲目目录
+
+曲目目录名 = `tools/new_song.py` 的第二个参数：
+
+```bash
+python tools/new_song.py "洛天依" "人是猫"        # → songs/人是猫/
+python tools/new_song.py "洛天依" "66CCFF"        # → songs/66CCFF/
+python tools/new_song.py "洛天依" "直到最后一天"   # → songs/直到最后一天/
+```
+
+| 传入标题 | 目录名 | 说明 |
+|---|---|---|
+| 人是猫 | 人是猫 | 原样 |
+| 66CCFF | 66CCFF | 大小写保留 |
+| 直到最后一天 | 直到最后一天 | 原样，不转拼音 |
+| 某曲 (Live) | 某曲Live | 空格与括号被去掉 |
+| 夏天的故事·上 | 夏天的故事上 | 间隔号被去掉 |
+
+- **不做拼音化**：`直到最后一天` 就是 `直到最后一天`，不是 `zhi-dao-zui-hou-yi-tian`。
+- 遇到日文假名、俄文等不在允许字符集内的写法，请在参数里改用中文或英文写法（如罗马音），否则字符会被整体丢弃。
+- 同一成员下不允许两首同名曲目（id 去重会报错）。需要区分时把版本写进标题，如 `凉雨Remix`。
+
+---
+
+## 4. id 规则
+
+`Contents.json` 的 `id` 格式为 `<成员名>/<曲目名>`，且必须与路径完全一致：
+
+```text
+members/洛天依/songs/人是猫/Contents.json   →   "id": "洛天依/人是猫"
+```
+
+成员目录名必须等于 `member.json` 的 `id`；曲目目录名必须等于 `Contents.json` 的 `id` 的后半段。
 
 ---
 
@@ -93,8 +85,12 @@ id 整体格式为 `<成员slug>/<曲目slug>`。
 
 ## 6. 不合规示例
 
-- `Luo-Tianyi`（有大写）
-- `luo_tianyi`（下划线）
-- `洛天依`（中文目录）
-- `66CCFF/Contents.json`（曲目目录大写）
-- `contents.json`（首字母小写）
+| 写法 | 问题 |
+|---|---|
+| `members/luo-tianyi/` | 用了拼音，应为 `洛天依` |
+| `members/洛天依·/` | 含不允许的符号 `·` |
+| `members/洛 天依/` | 含空格 |
+| `songs/zhi-dao-zui-hou-yi-tian/` | 用了拼音转写 |
+| `songs/某曲(上)/` | 含括号 |
+| `songs/ホシゾラ/` | 假名不在允许字符集内 |
+| `contents.json` | 文件名首字母必须大写 |
