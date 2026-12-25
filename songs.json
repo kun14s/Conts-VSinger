@@ -1,0 +1,45 @@
+{
+  "generatedBy": "tools/build_index.py",
+  "count": 1,
+  "songs": [
+    {
+      "id": "luo-tianyi/ren-shi-mao",
+      "title": "人是猫",
+      "titleAlt": [],
+      "singer": "洛天依",
+      "releaseDate": "2026-06-19",
+      "producers": {
+        "lyricist": [
+          "张卡斯"
+        ],
+        "composer": [
+          "张卡斯"
+        ],
+        "arranger": [
+          "张卡斯"
+        ],
+        "tuner": [
+          "张卡斯"
+        ],
+        "mixer": [
+          "张卡斯"
+        ],
+        "illustrator": [
+          "张卡斯"
+        ],
+        "pv": [
+          "张卡斯"
+        ]
+      },
+      "tags": [
+        "原创"
+      ],
+      "links": {
+        "bilibili": "BV1Bfjq6LEDi"
+      },
+      "lyricsType": "external",
+      "copyright": "all-rights-reserved",
+      "path": "members/luo-tianyi/songs/ren-shi-mao"
+    }
+  ]
+}

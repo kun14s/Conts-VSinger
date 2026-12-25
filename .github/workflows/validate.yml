@@ -1,0 +1,40 @@
+name: validate
+
+on:
+  pull_request:
+    paths:
+      - "members/**"
+      - "schema/**"
+      - "tools/**"
+      - "songs.json"
+      - "requirements.txt"
+      - ".github/workflows/validate.yml"
+  push:
+    branches: [main]
+    paths:
+      - "members/**"
+      - "schema/**"
+      - "tools/**"
+      - "songs.json"
+      - "requirements.txt"
+      - ".github/workflows/validate.yml"
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Install deps
+        run: pip install -r requirements.txt
+
+      - name: Validate data (strict)
+        run: python tools/validate.py --strict
+
+      - name: Check index is in sync
+        run: python tools/build_index.py --check

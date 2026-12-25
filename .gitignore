@@ -1,0 +1,35 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+env/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# 编辑器 / IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+
+# 构建产物
+dist/
+build/
+*.log
+
+# 环境与密钥
+.env
+.env.*
+*.pem
+*.key
+
+# 临时文件
+*.tmp
+*.bak
+tmp/

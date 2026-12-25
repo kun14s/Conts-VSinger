@@ -1,0 +1,57 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://conts-vsinger.github.io/schema/member.schema.json",
+  "title": "Conts-VSinger Member",
+  "description": "成员目录下 member.json 的结构定义",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "name", "nameEn", "engine", "language"],
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9-]+$",
+      "description": "成员 slug，全小写、- 分隔"
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "description": "成员中文名"
+    },
+    "nameEn": {
+      "type": "string",
+      "minLength": 1,
+      "description": "成员英文名"
+    },
+    "aliases": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 },
+      "uniqueItems": true,
+      "default": [],
+      "description": "别名、昵称"
+    },
+    "engine": {
+      "type": "string",
+      "minLength": 1,
+      "description": "声库引擎，如 VOCALOID 3/4、ACE、Synthesizer V"
+    },
+    "language": {
+      "type": "string",
+      "default": "zh-CN",
+      "description": "主语言，BCP 47"
+    },
+    "debut": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+      "description": "出道日期 YYYY-MM-DD"
+    },
+    "links": {
+      "type": "object",
+      "additionalProperties": false,
+      "default": {},
+      "properties": {
+        "official": { "type": "string", "format": "uri" },
+        "bilibili": { "type": "string" }
+      }
+    }
+  }
+}

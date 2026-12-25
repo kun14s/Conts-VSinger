@@ -1,0 +1,13 @@
+{
+  "id": "luo-tianyi",
+  "name": "洛天依",
+  "nameEn": "Luo Tianyi",
+  "aliases": ["天依"],
+  "engine": "VOCALOID 3/4",
+  "language": "zh-CN",
+  "debut": "2012-07-12",
+  "links": {
+    "official": "https://vsinger.com/vsinger",
+    "bilibili": "https://space.bilibili.com/36081646"
+  }
+}

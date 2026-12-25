@@ -1,0 +1,156 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://conts-vsinger.github.io/schema/song.schema.json",
+  "title": "Conts-VSinger Song Contents",
+  "description": "单个曲目目录下 Contents.json 的结构定义",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "id",
+    "title",
+    "singer",
+    "releaseDate",
+    "producers",
+    "lyricsType",
+    "copyright",
+    "source"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "type": "string",
+      "const": "1.0",
+      "description": "Schema 版本，当前固定 1.0"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9-]+/[a-z0-9-]+$",
+      "description": "成员slug/曲目slug，必须与目录路径一致"
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1,
+      "description": "曲目主标题"
+    },
+    "titleAlt": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 },
+      "uniqueItems": true,
+      "default": [],
+      "description": "别名、译名、罗马音"
+    },
+    "singer": {
+      "type": "string",
+      "minLength": 1,
+      "description": "演唱的 VSinger 成员中文名"
+    },
+    "releaseDate": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+      "description": "发布日期 YYYY-MM-DD"
+    },
+    "producers": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["lyricist", "composer"],
+      "properties": {
+        "lyricist": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 },
+          "description": "作词"
+        },
+        "composer": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 },
+          "description": "作曲"
+        },
+        "arranger": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 },
+          "default": [],
+          "description": "编曲"
+        },
+        "tuner": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 },
+          "default": [],
+          "description": "调教"
+        },
+        "mixer": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 },
+          "default": [],
+          "description": "混音"
+        },
+        "illustrator": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 },
+          "default": [],
+          "description": "曲绘"
+        },
+        "pv": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 },
+          "default": [],
+          "description": "PV 制作"
+        }
+      }
+    },
+    "tags": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 },
+      "uniqueItems": true,
+      "default": [],
+      "description": "如 原创、翻唱、电子"
+    },
+    "language": {
+      "type": "string",
+      "default": "zh-CN",
+      "description": "歌词语言，BCP 47"
+    },
+    "duration": {
+      "type": "string",
+      "pattern": "^[0-9]{1,2}:[0-9]{2}(:[0-9]{2})?$",
+      "description": "时长 m:ss 或 h:mm:ss"
+    },
+    "links": {
+      "type": "object",
+      "additionalProperties": false,
+      "default": {},
+      "properties": {
+        "bilibili": {
+          "type": "string",
+          "pattern": "^BV[0-9A-Za-z]{10}$",
+          "description": "B站 BV 号，不含 URL 前缀"
+        },
+        "youtube": { "type": "string" },
+        "netease": { "type": "string" }
+      }
+    },
+    "lyricsFile": {
+      "type": "string",
+      "default": "Lyrics.txt",
+      "description": "歌词文件名，通常固定 Lyrics.txt"
+    },
+    "lyricsType": {
+      "type": "string",
+      "enum": ["full", "partial", "none", "external"],
+      "description": "歌词收录状态，默认应为 external"
+    },
+    "copyright": {
+      "type": "string",
+      "enum": ["all-rights-reserved", "cc-by", "public-domain", "authorized"],
+      "description": "歌词版权状态"
+    },
+    "source": {
+      "type": "string",
+      "format": "uri",
+      "description": "信息来源链接"
+    },
+    "notes": {
+      "type": "string",
+      "default": "",
+      "description": "补充说明"
+    }
+  }
+}

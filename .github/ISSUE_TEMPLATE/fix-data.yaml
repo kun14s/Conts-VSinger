@@ -1,0 +1,39 @@
+name: 数据修正 / 版权移除
+description: 修正已有曲目信息，或申请移除歌词
+title: "[Fix] 成员名/曲目slug - 简述"
+labels: ["data:fix"]
+body:
+  - type: dropdown
+    id: kind
+    attributes:
+      label: 类型
+      options:
+        - 数据修正（P主、日期、链接等）
+        - 歌词移除 / Takedown
+        - 其他
+      default: 0
+    validations:
+      required: true
+
+  - type: input
+    id: target
+    attributes:
+      label: 目标曲目 id
+      description: 形如 luo-tianyi/66ccff
+      placeholder: luo-tianyi/66ccff
+    validations:
+      required: true
+
+  - type: textarea
+    id: detail
+    attributes:
+      label: 说明
+      description: 修正内容，或移除请求的详细说明（身份、权利证明、期望处理方式）
+    validations:
+      required: true
+
+  - type: input
+    id: source
+    attributes:
+      label: 佐证链接
+      placeholder: https://...

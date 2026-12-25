@@ -1,0 +1,111 @@
+name: 新增曲目
+description: 提交一首 VSinger 曲目的基本信息（无需会写 JSON）
+title: "[New Song] 成员名 - 曲目名"
+labels: ["data:new-song"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        填完这张表，维护者会帮你生成目录和 PR。不确定的字段留空即可。
+
+  - type: input
+    id: member
+    attributes:
+      label: 成员
+      description: 演唱的 VSinger 成员中文名
+      placeholder: 洛天依
+    validations:
+      required: true
+
+  - type: input
+    id: title
+    attributes:
+      label: 曲目标题
+      placeholder: 直到最后一天
+    validations:
+      required: true
+
+  - type: input
+    id: date
+    attributes:
+      label: 发布日期
+      placeholder: YYYY-MM-DD
+    validations:
+      required: true
+
+  - type: input
+    id: bilibili
+    attributes:
+      label: B站 BV 号
+      description: 只要 BV 号，不要整条 URL
+      placeholder: BV1xx411c7xx
+
+  - type: input
+    id: source
+    attributes:
+      label: 信息来源链接
+      placeholder: https://www.bilibili.com/video/BV...
+    validations:
+      required: true
+
+  - type: input
+    id: lyricist
+    attributes:
+      label: 作词
+      placeholder: 多人用逗号分隔
+
+  - type: input
+    id: composer
+    attributes:
+      label: 作曲
+      placeholder: 多人用逗号分隔
+
+  - type: input
+    id: arranger
+    attributes:
+      label: 编曲
+
+  - type: input
+    id: tuner
+    attributes:
+      label: 调教
+
+  - type: input
+    id: mixer
+    attributes:
+      label: 混音
+
+  - type: input
+    id: illustrator
+    attributes:
+      label: 曲绘
+
+  - type: input
+    id: pv
+    attributes:
+      label: PV 制作
+
+  - type: dropdown
+    id: lyrics_type
+    attributes:
+      label: 歌词收录状态
+      options:
+        - external（不收录，仅指向来源）
+        - full（已获授权/CC/公有领域，可全文收录）
+        - partial（仅片段）
+        - none（纯音乐）
+      default: 0
+    validations:
+      required: true
+
+  - type: textarea
+    id: lyrics_source
+    attributes:
+      label: 若选 full/partial，请提供授权或来源证明
+      description: 授权截图链接、CC 许可链接、原作者公开声明出处等
+      placeholder: 无
+
+  - type: textarea
+    id: notes
+    attributes:
+      label: 备注

@@ -1,0 +1,284 @@
+#!/usr/bin/env python3
+"""
+Conts-VSinger 数据校验脚本
+
+校验层级：
+  1. JSON Schema 校验（song.schema.json / member.schema.json，含 format 校验）
+  2. id 与目录路径一致（成员 id == 目录名；曲目 id == 成员slug/曲目slug）
+  3. slug 正则（全小写、- 分隔、仅 [a-z0-9-]）
+  4. 全局 id 去重
+  5. 占位/空值检查（source 为空、releaseDate=1970-01-01、作词作曲为空、Lyrics.txt 留“待填写”）
+  6. Lyrics.txt 存在性与 lyricsType 一致性
+
+用法：
+  python tools/validate.py            # 校验全仓库，警告不阻塞
+  python tools/validate.py --strict   # 警告也视为错误（CI 使用）
+"""
+
+import json
+import re
+import sys
+from pathlib import Path
+from urllib.parse import urlparse
+
+try:
+    from jsonschema import Draft202012Validator, FormatChecker
+except ImportError:
+    print("缺少依赖：pip install -r requirements.txt", file=sys.stderr)
+    sys.exit(2)
+
+ROOT = Path(__file__).resolve().parent.parent
+MEMBERS_DIR = ROOT / "members"
+SCHEMA_DIR = ROOT / "schema"
+
+SLUG_RE = re.compile(r"^[a-z0-9-]+$")
+ID_RE = re.compile(r"^[a-z0-9-]+/[a-z0-9-]+$")
+
+# 脚手架留下、必须在上线前替换掉的占位值
+PLACEHOLDER_DATE = "1970-01-01"
+PLACEHOLDER_MARKS = ("待填写", "TODO", "FIXME", "xxxxxxx")
+
+
+class Report:
+    def __init__(self):
+        self.errors = []
+        self.warnings = []
+
+    def err(self, msg):
+        self.errors.append(msg)
+
+    def warn(self, msg):
+        self.warnings.append(msg)
+
+    def emit(self, strict):
+        if self.warnings:
+            print(f"\n警告 {len(self.warnings)} 条：")
+            for w in self.warnings:
+                print(f"  - {w}")
+
+        if self.errors:
+            print(f"\n错误 {len(self.errors)} 条：")
+            for e in self.errors:
+                print(f"  - {e}")
+            print("\n校验失败。")
+            sys.exit(1)
+
+        if strict and self.warnings:
+            print("\n--strict：警告视为错误，校验失败。")
+            sys.exit(1)
+
+        print(f"\n校验通过。警告 {len(self.warnings)} 条。")
+
+
+report = Report()
+
+
+def rel(path):
+    try:
+        return str(path.relative_to(ROOT))
+    except ValueError:
+        return str(path)
+
+
+def load_json(path):
+    try:
+        with path.open(encoding="utf-8") as f:
+            return json.load(f)
+    except json.JSONDecodeError as e:
+        report.err(f"{rel(path)}: JSON 解析失败 — {e}")
+    except OSError as e:
+        report.err(f"{rel(path)}: 读取失败 — {e}")
+    return None
+
+
+def load_schema(name):
+    path = SCHEMA_DIR / name
+    if not path.exists():
+        report.err(f"缺少 schema 文件：{rel(path)}")
+        return None
+    schema = load_json(path)
+    if schema is None:
+        return None
+    try:
+        Draft202012Validator.check_schema(schema)
+    except Exception as e:
+        report.err(f"{rel(path)}: Schema 本身非法 - {e}")
+        return None
+    # FormatChecker 必须显式传入，否则 format: "uri" 之类完全不生效
+    return Draft202012Validator(schema, format_checker=FormatChecker())
+
+
+def validate_against(validator, data, path, label):
+    if validator is None:
+        return
+    for e in sorted(validator.iter_errors(data), key=lambda x: list(x.absolute_path)):
+        loc = "/".join(str(p) for p in e.absolute_path) or "(根)"
+        report.err(f"{rel(path)} [{label}] 字段 {loc}: {e.message}")
+
+
+def check_url(value, where, required=True):
+    """jsonschema 的 format: uri 实际上什么都不拦，这里自己卡一遍。"""
+    value = (value or "").strip()
+    if not value:
+        if required:
+            report.err(f"{where}: 链接为空")
+        return
+    parsed = urlparse(value)
+    if parsed.scheme not in ("http", "https") or not parsed.netloc:
+        report.err(f"{where}: {value!r} 不是完整的 http(s) 链接")
+
+
+def check_placeholder_fields(data, path):
+    """拦掉 schema 语法合法、但内容还是占位的条目。"""
+    date = data.get("releaseDate")
+    if date == PLACEHOLDER_DATE:
+        report.err(
+            f"{rel(path)}: releaseDate 仍是脚手架占位 {PLACEHOLDER_DATE}，请填真实发布日期"
+        )
+
+    source = (data.get("source") or "").strip()
+    if not source:
+        report.err(f"{rel(path)}: source 为空，必须填写信息来源链接")
+    else:
+        check_url(source, f"{rel(path)}: source")
+
+    producers = data.get("producers") or {}
+    for key, label in (("lyricist", "作词"), ("composer", "作曲")):
+        values = producers.get(key) or []
+        if not any(str(v).strip() for v in values):
+            report.err(f"{rel(path)}: producers.{key}（{label}）为空，至少填一位作者")
+
+
+def check_lyrics(song_dir, data):
+    """Lyrics.txt 存在性、与 lyricsType 的一致性、占位残留。"""
+    lyrics_file = data.get("lyricsFile") or "Lyrics.txt"
+    lyrics_path = song_dir / lyrics_file
+    ltype = data.get("lyricsType")
+
+    if ltype == "none":
+        if lyrics_path.exists() and lyrics_path.stat().st_size > 0:
+            report.warn(f"{rel(lyrics_path)}: lyricsType=none 但文件非空")
+        return
+
+    if not lyrics_path.exists():
+        report.err(f"{rel(song_dir)}: lyricsType={ltype} 但缺少 {lyrics_file}")
+        return
+
+    text = lyrics_path.read_text(encoding="utf-8", errors="replace").strip()
+
+    for mark in PLACEHOLDER_MARKS:
+        if mark in text:
+            report.warn(f"{rel(lyrics_path)}: 仍含占位标记 {mark!r}，请替换为真实内容")
+            break
+
+    if ltype == "external":
+        if not text:
+            report.err(f"{rel(lyrics_path)}: external 但内容为空，必须写来源链接")
+        elif "http" not in text:
+            report.err(f"{rel(lyrics_path)}: external 但未包含来源链接")
+    elif ltype in ("full", "partial"):
+        if not text:
+            report.err(f"{rel(lyrics_path)}: lyricsType={ltype} 但歌词为空")
+        if ltype == "full" and data.get("copyright") == "all-rights-reserved":
+            report.warn(
+                f"{rel(song_dir)}: lyricsType=full 但 copyright=all-rights-reserved，"
+                "请确认已获授权并在 PR 中附证明"
+            )
+
+
+def main():
+    strict = "--strict" in sys.argv
+
+    member_validator = load_schema("member.schema.json")
+    song_validator = load_schema("song.schema.json")
+
+    if not MEMBERS_DIR.exists():
+        report.err("缺少 members/ 目录")
+        report.emit(strict)
+        return
+
+    seen_member_ids = {}
+    seen_song_ids = {}
+
+    for member_dir in sorted(p for p in MEMBERS_DIR.iterdir() if p.is_dir()):
+        slug = member_dir.name
+
+        if not SLUG_RE.match(slug):
+            report.err(f"members/{slug}: 成员目录名不符合 slug 规范")
+
+        member_json = member_dir / "member.json"
+        member_data = {}
+        if not member_json.exists():
+            report.err(f"members/{slug}: 缺少 member.json")
+        else:
+            member_data = load_json(member_json) or {}
+            if member_data:
+                validate_against(member_validator, member_data, member_json, "member")
+                mid = member_data.get("id")
+                if mid != slug:
+                    report.err(f"{rel(member_json)}: id={mid!r} 与目录名 {slug!r} 不一致")
+                if mid in seen_member_ids:
+                    report.err(
+                        f"{rel(member_json)}: 成员 id {mid!r} 重复，"
+                        f"已出现于 {seen_member_ids[mid]}"
+                    )
+                else:
+                    seen_member_ids[mid] = rel(member_json)
+
+                for key in ("official", "bilibili"):
+                    if key in (member_data.get("links") or {}):
+                        check_url(
+                            member_data["links"][key],
+                            f"{rel(member_json)}: links.{key}",
+                            required=False,
+                        )
+
+        songs_dir = member_dir / "songs"
+        if not songs_dir.exists():
+            report.warn(f"members/{slug}: 缺少 songs/ 目录")
+            continue
+
+        for song_dir in sorted(p for p in songs_dir.iterdir() if p.is_dir()):
+            song_slug = song_dir.name
+
+            if not SLUG_RE.match(song_slug):
+                report.err(f"members/{slug}/songs/{song_slug}: 曲目目录名不符合 slug 规范")
+
+            contents = song_dir / "Contents.json"
+            if not contents.exists():
+                report.err(f"members/{slug}/songs/{song_slug}: 缺少 Contents.json")
+                continue
+
+            sdata = load_json(contents)
+            if sdata is None:
+                continue
+
+            validate_against(song_validator, sdata, contents, "song")
+            check_placeholder_fields(sdata, contents)
+
+            expected_id = f"{slug}/{song_slug}"
+            sid = sdata.get("id")
+            if sid != expected_id:
+                report.err(f"{rel(contents)}: id={sid!r} 与路径 {expected_id!r} 不一致")
+            if sid and not ID_RE.match(sid):
+                report.err(f"{rel(contents)}: id={sid!r} 不符合 slug/slug 格式")
+
+            if sid in seen_song_ids:
+                report.err(
+                    f"{rel(contents)}: 曲目 id {sid!r} 重复，已出现于 {seen_song_ids[sid]}"
+                )
+            else:
+                seen_song_ids[sid] = rel(contents)
+
+            mname = member_data.get("name")
+            singer = sdata.get("singer")
+            if mname and singer and singer != mname:
+                report.warn(f"{rel(contents)}: singer={singer!r} 与成员 {mname!r} 不一致")
+
+            check_lyrics(song_dir, sdata)
+
+    report.emit(strict)
+
+
+if __name__ == "__main__":
+    main()
