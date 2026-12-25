@@ -64,7 +64,8 @@ def write_if_absent(path: Path, content: str, dry_run: bool):
         print(f"  [dry-run] 将写入: {path.relative_to(ROOT)}")
         return
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(content, encoding="utf-8")
+    # newline="\n"：保证在 Windows 上也写出 LF
+    path.write_text(content, encoding="utf-8", newline="\n")
     print(f"  写入: {path.relative_to(ROOT)}")
 
 

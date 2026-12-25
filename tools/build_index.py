@@ -155,8 +155,9 @@ def main():
         print(f"索引已同步：{len(members)} 名成员，{len(songs)} 首曲目。")
         return
 
-    SONGS_INDEX.write_text(songs_json_text, encoding="utf-8")
-    MEMBERS_INDEX.write_text(members_md_text, encoding="utf-8")
+    # newline="\n"：避免 Windows 上把 \n 写成 CRLF，破坏仓库 LF 约定
+    SONGS_INDEX.write_text(songs_json_text, encoding="utf-8", newline="\n")
+    MEMBERS_INDEX.write_text(members_md_text, encoding="utf-8", newline="\n")
     print(f"已生成 {SONGS_INDEX.relative_to(ROOT)}（{len(songs)} 首）")
     print(f"已生成 {MEMBERS_INDEX.relative_to(ROOT)}")
 
