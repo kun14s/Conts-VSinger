@@ -1,0 +1,47 @@
+{
+  "schemaVersion": "1.0",
+  "id": "乐正绫/直到最后一天",
+  "title": "直到最后一天",
+  "titleAlt": [],
+  "singer": "乐正绫",
+  "releaseDate": "2025-04-12",
+  "producers": {
+    "lyricist": [
+      "COPY"
+    ],
+    "composer": [
+      "COPY"
+    ],
+    "arranger": [
+      "COPY"
+    ],
+    "tuner": [
+      "COPY"
+    ],
+    "mixer": [
+      "COPY"
+    ],
+    "illustrator": [
+      "隔夜瓜",
+      "鲜洋芋",
+      "鸣哭哔哔",
+      "清明跳河图"
+    ],
+    "pv": [
+      "张卡斯"
+    ]
+  },
+  "tags": [
+    "原创"
+  ],
+  "language": "zh-CN",
+  "duration": "3:46",
+  "links": {
+    "bilibili": "BV1L4d2YTEjF"
+  },
+  "lyricsFile": "Lyrics.txt",
+  "lyricsType": "external",
+  "copyright": "all-rights-reserved",
+  "source": "https://www.bilibili.com/video/BV1L4d2YTEjF",
+  "notes": "乐正绫十周年生贺曲"
+}

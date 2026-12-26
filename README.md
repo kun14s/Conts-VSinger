@@ -25,6 +25,7 @@ members/
 - 目录名就是名字本身：不做拼音、不转小写，只允许**中文、A-Z a-z、0-9**，空格与符号会被去掉。
 - 命名规则见 [`docs/naming.md`](./docs/naming.md)。
 - 字段规范见 [`docs/json-spec.md`](./docs/json-spec.md) 与 [`schema/`](./schema/)。
+- 根目录的 `songs.py` 是本地 GUI 管理工具，可新建/编辑/删除成员与曲目。
 
 ---
 
@@ -36,6 +37,33 @@ members/
 - 直接翻 [`members/`](./members/) 目录，每个曲目一个文件夹
 
 ### 想贡献一首歌？
+
+#### 方式 A：本地 GUI（适合不想手写 JSON）
+
+需要 Python 3 和自带的 `tkinter`，无需额外 `pip` 依赖。
+
+```bash
+git clone https://github.com/kun14s/Conts-VSinger.git
+cd Conts-VSinger
+python songs.py
+```
+
+GUI 支持：
+
+- 新建/编辑成员，直接维护 `members/<成员>/member.json`
+- 新建/编辑/删除曲目，维护 `Contents.json` 与 `Lyrics.txt`
+- 保存前检查 `lyricsType`、`copyright`、`id` 与目录一致性、`releaseDate`、`producers` 等字段
+- 顶部“校验”按钮调用 `tools/validate.py`
+
+> GUI 保存不会自动重建索引。提交前仍需执行：
+
+```bash
+python tools/validate.py --strict   # 与 CI 一致
+python tools/build_index.py         # 重建 songs.json 与 members/index.md
+python tools/build_index.py --check
+```
+
+#### 方式 B：命令行脚手架
 
 ```bash
 git clone https://github.com/kun14s/Conts-VSinger.git
@@ -50,11 +78,14 @@ python tools/new_song.py "乐正绫" "直到最后一天"
 ```bash
 python tools/validate.py --strict   # CI 使用同一套严格模式
 python tools/build_index.py         # 重建 songs.json 与 members/index.md
+python tools/build_index.py --check
 ```
 
 - 提 PR
 
-- 不想碰命令行？直接开 [New Song Issue](../../issues/new?template=new-song.yml)，填表即可，维护者会帮你转成 PR。
+#### 方式 C：完全不想碰本地仓库
+
+直接开 [New Song Issue](../../issues/new?template=new-song.yml)，填表即可，维护者会帮你转成 PR。
 
 ---
 
@@ -99,7 +130,7 @@ python tools/build_index.py         # 重建 songs.json 与 members/index.md
 
 - 版权红线（必读）：
 - 未获授权 / 非 CC / 非公有领域的歌词，不要全文收录。
-- 此类曲目请设 "lyricsType": "external"，Lyrics.txt 仅保留来源链接与空行占位。
+- 此类曲目请设 `"lyricsType": "external"`，`Lyrics.txt` 仅保留来源链接与空行占位。
 - 详见 [`LYRICS_LICENSE.md`](./LYRICS_LICENSE.md)。
 
 ---
@@ -108,6 +139,7 @@ python tools/build_index.py         # 重建 songs.json 与 members/index.md
 
 - 提交前请阅读 [`CONTRIBUTING.md`](./CONTRIBUTING.md)。
 - PR 必须通过 CI 校验（JSON Schema、目录名规范、id 去重、索引同步）。
+- 使用 `songs.py` 新建/修改后，请记得运行 `tools/validate.py --strict` 与 `tools/build_index.py`。
 - 版权争议请走 [`LYRICS_LICENSE.md`](./LYRICS_LICENSE.md) 中的移除流程，不要直接开 PR 删改。
 
 ---
@@ -116,6 +148,7 @@ python tools/build_index.py         # 重建 songs.json 与 members/index.md
 
 - [x] 数据规范与 Schema
 - [x] CI 校验 + 脚手架脚本
+- [x] 本地 GUI 管理工具 `songs.py`
 - [ ] 样板曲目 10 首
 - [ ] 开放社区投稿
 - [ ] `songs.json` 全量索引 + 检索前端
@@ -125,7 +158,7 @@ python tools/build_index.py         # 重建 songs.json 与 members/index.md
 
 ## 许可
 
-- 代码与工具（`tools/`、`.github`/ 等）：[MIT](./LICENSE)
+- 代码与工具（`tools/`、`songs.py`、`.github/` 等）：[MIT](./LICENSE)
 - 元数据（`Contents.json`、`member.json`）：[CC-BY-4.0](https://creativecommons.org/licenses/by/4.0/)
 - 歌词（`Lyrics.txt`）：版权归原作者所有，不随本项目授权，详见 [`LYRICS_LICENSE.md`](./LYRICS_LICENSE.md)
 
@@ -133,4 +166,4 @@ python tools/build_index.py         # 重建 songs.json 与 members/index.md
 
 ## 致谢
 
-> 感谢所有 VSinger 创作者与贡献者。本项目与 Vsinger 官方及各P主无隶属关系。
+> 感谢所有 VSinger 创作者与贡献者。本项目与 Vsinger 官方及各 P 主无隶属关系。

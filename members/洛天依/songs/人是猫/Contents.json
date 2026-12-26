@@ -6,15 +6,31 @@
   "singer": "洛天依",
   "releaseDate": "2026-06-19",
   "producers": {
-    "lyricist": ["张卡斯"],
-    "composer": ["张卡斯"],
-    "arranger": ["张卡斯"],
-    "tuner": ["张卡斯"],
-    "mixer": ["张卡斯"],
-    "illustrator": ["张卡斯"],
-    "pv": ["张卡斯"]
+    "lyricist": [
+      "张卡斯"
+    ],
+    "composer": [
+      "张卡斯"
+    ],
+    "arranger": [
+      "张卡斯"
+    ],
+    "tuner": [
+      "张卡斯"
+    ],
+    "mixer": [
+      "张卡斯"
+    ],
+    "illustrator": [
+      "张卡斯"
+    ],
+    "pv": [
+      "张卡斯"
+    ]
   },
-  "tags": ["原创"],
+  "tags": [
+    "原创"
+  ],
   "language": "zh-CN",
   "duration": "2:13",
   "links": {
@@ -24,5 +40,5 @@
   "lyricsType": "external",
   "copyright": "all-rights-reserved",
   "source": "https://www.bilibili.com/video/BV1Bfjq6LEDi",
-  "notes": "首发日期（2026-06-19）与时长（2:13）待与原始发布页再核一遍。"
+  "notes": ""
 }

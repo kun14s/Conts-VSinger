@@ -1,7 +1,49 @@
 {
   "generatedBy": "tools/build_index.py",
-  "count": 1,
+  "count": 2,
   "songs": [
+    {
+      "id": "乐正绫/直到最后一天",
+      "title": "直到最后一天",
+      "titleAlt": [],
+      "singer": "乐正绫",
+      "releaseDate": "2025-04-12",
+      "producers": {
+        "lyricist": [
+          "COPY"
+        ],
+        "composer": [
+          "COPY"
+        ],
+        "arranger": [
+          "COPY"
+        ],
+        "tuner": [
+          "COPY"
+        ],
+        "mixer": [
+          "COPY"
+        ],
+        "illustrator": [
+          "隔夜瓜",
+          "鲜洋芋",
+          "鸣哭哔哔",
+          "清明跳河图"
+        ],
+        "pv": [
+          "张卡斯"
+        ]
+      },
+      "tags": [
+        "原创"
+      ],
+      "links": {
+        "bilibili": "BV1L4d2YTEjF"
+      },
+      "lyricsType": "external",
+      "copyright": "all-rights-reserved",
+      "path": "members/乐正绫/songs/直到最后一天"
+    },
     {
       "id": "洛天依/人是猫",
       "title": "人是猫",
