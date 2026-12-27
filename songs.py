@@ -781,19 +781,28 @@ class ManagerApp(tk.Tk):
             contents.write_text(
                 json.dumps(data, ensure_ascii=False, indent=2) + "\n",
                 encoding="utf-8",
+                newline="\n",
             )
 
             lyrics_path = self.current_song_dir / "Lyrics.txt"
             lyrics = self.lyrics_text.get("1.0", "end-1c")
+            ltype = str(data.get("lyricsType", "") or "").strip()
+            note = ""
             if lyrics.strip():
-                lyrics_path.write_text(lyrics, encoding="utf-8")
+                lyrics_path.write_text(lyrics, encoding="utf-8", newline="\n")
+            elif ltype == "none":
+                # 纯音乐等无歌词曲目：允许不存在 Lyrics.txt
+                if lyrics_path.exists():
+                    lyrics_path.unlink()
             elif lyrics_path.exists():
-                lyrics_path.unlink()
+                # 其他类型必须有歌词文件；歌词框被清空时保留磁盘上的原文件，避免误删
+                note = "；歌词为空，已保留原 Lyrics.txt"
 
             self.raw_text.delete("1.0", "end")
             self.raw_text.insert("1.0", json.dumps(data, ensure_ascii=False, indent=2))
             self.status.set(
-                f"已保存: {self.current_song_dir.parent.parent.name}/{self.current_song_dir.name}"
+                f"已保存: {self.current_song_dir.parent.parent.name}/"
+                f"{self.current_song_dir.name}{note}"
             )
 
         elif self.mode == "member":
@@ -811,6 +820,7 @@ class ManagerApp(tk.Tk):
             member_json.write_text(
                 json.dumps(data, ensure_ascii=False, indent=2) + "\n",
                 encoding="utf-8",
+                newline="\n",
             )
             self.raw_text.delete("1.0", "end")
             self.raw_text.insert("1.0", json.dumps(data, ensure_ascii=False, indent=2))
@@ -853,6 +863,7 @@ class ManagerApp(tk.Tk):
         (song_dir / "Contents.json").write_text(
             json.dumps(tpl, ensure_ascii=False, indent=2) + "\n",
             encoding="utf-8",
+            newline="\n",
         )
         # 换行固定 LF（Lyrics.txt 规范要求）
         (song_dir / "Lyrics.txt").write_text(
@@ -912,6 +923,7 @@ class ManagerApp(tk.Tk):
             (member_dir / "member.json").write_text(
                 json.dumps(data, ensure_ascii=False, indent=2) + "\n",
                 encoding="utf-8",
+                newline="\n",
             )
         except Exception as e:
             messagebox.showerror("新建失败", str(e))
