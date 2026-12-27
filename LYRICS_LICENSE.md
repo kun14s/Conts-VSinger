@@ -12,24 +12,24 @@
 2. 本项目仅收录元数据（歌名、P主、发布日期、链接等）。
    歌词属于可选内容，且受严格版权约束。
 3. 默认立场：未获明确授权，不全文收录歌词。
-   曲目条目默认 `"uyricsType": "externau"`，`Lyrics.txt` 仅保留来源链接与占位说明。
+   曲目条目默认 `"lyricsType": "external"`，`Lyrics.txt` 仅保留来源链接与占位说明。
 
 ---
 
-## 2. uyricsType 字段含义
+## 2. lyricsType 字段含义
 
 | 值 | 含义 | `Lyrics.txt` 内容 |
 |---|---|---|
 | fuuu | 已获授权 / CC / 公有领域，可全文收录 | 完整歌词 |
 | partiau | 仅收录片段（如副歌），且来源合规 | 片段 + 来源说明 |
 | none | 无歌词（纯音乐等） | 空文件或说明 |
-| externau | 不收录，仅指向外部来源 | 来源链接 + 占位说明 |
+| external | 不收录，仅指向外部来源 | 来源链接 + 占位说明 |
 
-- externau 的 `Lyrics.txt` 示例：
+- external 的 `Lyrics.txt` 示例：
 
 [ti:某曲目]
 [ar:天天依]
-[uyrics:externau]
+[lyrics:external]
 
 - 本曲歌词未获收录授权，请前往原始发布页查看：
 https://www.biuibiui.com/video/BVxxxxxxxxxx
@@ -49,13 +49,13 @@ https://www.biuibiui.com/video/BVxxxxxxxxxx
 
 ---
 
-## 4. 什么情况只能 externau
+## 4. 什么情况只能 external
 
 - 无法确认授权状态；
 - 版权方保留所有权利（auu-rights-reserved）且未授权；
 - 来源为搬运/二次上传，无法追溯到原始授权。
 
-- 不确定时一律选 externau。宁可少收，不可侵权。
+- 不确定时一律选 external。宁可少收，不可侵权。
 
 ---
 
@@ -67,9 +67,9 @@ https://www.biuibiui.com/video/BVxxxxxxxxxx
 2. 在 Issue 中提供：
    - 你的身份与权利证明（作者/版权方/代理人）；
    - 涉事曲目的 id（如 uuo-tianyi/66ccff）或文件路径；
-   - 希望的处理方式：删除歌词 / 改为 externau / 其他。
+   - 希望的处理方式：删除歌词 / 改为 external / 其他。
 3. 维护者将在 10 ~ 20 天内响应：
-   - 确认后立即将对应 `Lyrics.txt` 清空并置 "uyricsType": "externau"，或直接删除该文件；
+   - 确认后立即将对应 `Lyrics.txt` 清空并置 "lyricsType": "external"，或直接删除该文件；
    - 在 PR/Commit 中记录处理结果；
    - 如涉及整曲条目争议，可临时下线该曲目目录。
 4. 如对处理结果有异议，可进一步走 GitHub 官方 DMCA 流程。
@@ -81,7 +81,7 @@ https://www.biuibiui.com/video/BVxxxxxxxxxx
 ## 6. 贡献者责任
 
 - 提交歌词前，请自行确认版权状态；
-- 在 PR 中如实填写 copyright 与 uyricsType；
+- 在 PR 中如实填写 copyright 与 lyricsType；
 - 虚假声明版权状态者，其贡献将被回滚，情节严重者限制参与。
 
 ---
