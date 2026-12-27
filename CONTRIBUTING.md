@@ -106,6 +106,7 @@ git push origin add-song-zhidaozuihouyitian
 - [ ] `singer` 已填：单人写字符串；合唱 / 客串写数组，且第 1 位等于归属成员（= 曲目所在成员目录名）
 - [ ] 合唱 / 客串涉及的其他成员，都在 `members/` 下有对应目录（否则 `validate.py` 会警告）
 - [ ] `releaseDate` 为真实日期，不是占位的 `1970-01-01`
+- [ ] `duration` 已填曲目时长（`m:ss` 或 `h:mm:ss`，如 `3:56`）。schema 里它是可选项，但脚手架与 GUI 的模板都不含此键，必须手工补；`validate.py` 对缺失只给警告
 - [ ] `producers` 的 `lyricist` 与 `composer` 已填
 - [ ] `source` 填了信息来源链接
 - [ ] `lyricsType` 已填写且合法，并与 `Lyrics.txt` 实际内容一致

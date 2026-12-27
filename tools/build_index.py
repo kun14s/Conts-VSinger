@@ -78,7 +78,7 @@ def scan():
                 continue
             singers = singer_names(sdata.get("singer"))
             # 精简索引条目：保留检索/展示需要的字段，去掉内部占位
-            songs.append({
+            entry = {
                 "id": sdata.get("id"),
                 "title": sdata.get("title"),
                 "titleAlt": sdata.get("titleAlt", []),
@@ -92,7 +92,11 @@ def scan():
                 "lyricsType": sdata.get("lyricsType"),
                 "copyright": sdata.get("copyright"),
                 "path": f"members/{member_dir.name}/songs/{song_dir.name}",
-            })
+            }
+            # duration 是可选字段：有值才写进索引，避免出现 "duration": null
+            if sdata.get("duration"):
+                entry["duration"] = sdata["duration"]
+            songs.append(entry)
 
     songs.sort(key=lambda s: (s.get("releaseDate") or "", s.get("id") or ""))
     return members, songs

@@ -1,6 +1,6 @@
 {
   "generatedBy": "tools/build_index.py",
-  "count": 3,
+  "count": 4,
   "songs": [
     {
       "id": "洛天依/66CCFF",
@@ -13,25 +13,25 @@
       "releaseDate": "2012-09-22",
       "producers": {
         "lyricist": [
-          "衫田朗"
+          "杉田朗"
         ],
         "composer": [
-          "衫田朗"
+          "杉田朗"
         ],
         "arranger": [
-          "衫田朗"
+          "杉田朗"
         ],
         "tuner": [
-          "衫田朗"
+          "杉田朗"
         ],
         "mixer": [
-          "衫田朗"
+          "杉田朗"
         ],
         "illustrator": [
-          "衫田朗"
+          "杉田朗"
         ],
         "pv": [
-          "衫田朗"
+          "历历路路"
         ]
       },
       "tags": [
@@ -42,7 +42,53 @@
       },
       "lyricsType": "external",
       "copyright": "all-rights-reserved",
-      "path": "members/洛天依/songs/66CCFF"
+      "path": "members/洛天依/songs/66CCFF",
+      "duration": "3:56"
+    },
+    {
+      "id": "乐正绫/世末歌者",
+      "title": "世末歌者",
+      "titleAlt": [],
+      "singer": "乐正绫",
+      "singers": [
+        "乐正绫"
+      ],
+      "releaseDate": "2016-08-25",
+      "producers": {
+        "lyricist": [
+          "COP"
+        ],
+        "composer": [
+          "COP"
+        ],
+        "arranger": [
+          "COP"
+        ],
+        "tuner": [
+          "COP"
+        ],
+        "mixer": [
+          "COP"
+        ],
+        "illustrator": [
+          "COP"
+        ],
+        "pv": [
+          "唯Tu",
+          "冰镇甜豆浆",
+          "莫雪"
+        ]
+      },
+      "tags": [
+        "原创"
+      ],
+      "links": {
+        "bilibili": "BV1Qs411k7Qv"
+      },
+      "lyricsType": "external",
+      "copyright": "all-rights-reserved",
+      "path": "members/乐正绫/songs/世末歌者",
+      "duration": "6:03"
     },
     {
       "id": "乐正绫/直到最后一天",
@@ -70,13 +116,14 @@
           "COPY"
         ],
         "illustrator": [
-          "COP"
+          "COPY"
         ],
         "pv": [
           "隔夜瓜",
           "鲜洋芋",
           "鸣哭哔哔",
-          "清明跳河图"
+          "清明跳河图",
+          "Ns404"
         ]
       },
       "tags": [
@@ -87,7 +134,8 @@
       },
       "lyricsType": "external",
       "copyright": "all-rights-reserved",
-      "path": "members/乐正绫/songs/直到最后一天"
+      "path": "members/乐正绫/songs/直到最后一天",
+      "duration": "3:46"
     },
     {
       "id": "洛天依/人是猫",
@@ -129,7 +177,8 @@
       },
       "lyricsType": "external",
       "copyright": "all-rights-reserved",
-      "path": "members/洛天依/songs/人是猫"
+      "path": "members/洛天依/songs/人是猫",
+      "duration": "2:13"
     }
   ]
 }

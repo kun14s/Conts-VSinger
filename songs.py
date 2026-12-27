@@ -76,6 +76,8 @@ SONG_ENUMS = {
 
 ID_PATTERN = re.compile(r"^[\u4e00-\u9fffA-Za-z0-9]+$")
 DATE_PATTERN = re.compile(r"^[0-9]{4}-[0-9]{2}-[0-9]{2}$")
+# duration：m:ss 或 h:mm:ss，与 schema/song.schema.json 的 pattern 一致
+DURATION_PATTERN = re.compile(r"^[0-9]{1,2}:[0-9]{2}(:[0-9]{2})?$")
 
 # 歌手名之间的分隔符：顿号为主，兼容逗号、斜杠、& 等顺手写法
 SINGER_SPLIT_PATTERN = re.compile(r"[、,，/&＋+]")
@@ -941,6 +943,13 @@ class ManagerApp(tk.Tk):
 
         if not str(data.get("source", "")).strip():
             warnings.append("source 为空")
+
+        # duration 是可选字段（schema 未 required）：缺失只提示，不拦保存
+        duration = data.get("duration")
+        if duration is None or not str(duration).strip():
+            warnings.append("duration 为空，建议补上曲目时长（m:ss 或 h:mm:ss）")
+        elif not DURATION_PATTERN.match(str(duration).strip()):
+            errors.append(f"duration 格式应为 m:ss 或 h:mm:ss（当前 {duration!r}）")
 
         return errors, warnings
 

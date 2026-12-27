@@ -233,6 +233,7 @@ def main():
     print("  - releaseDate（真实发布日期）")
     print("  - producers.lyricist / composer（作词、作曲）")
     print("  - source（信息来源链接）")
+    print("  - duration（曲目时长，m:ss 或 h:mm:ss，如 3:56；模板不含此键，需手工补）")
     print("  - Lyrics.txt 里的“待填写来源链接”替换为真实链接")
     if guests:
         print("  - 客串成员的 member.json 若 engine 为空，请补上声库引擎")

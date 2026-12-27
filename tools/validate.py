@@ -11,6 +11,7 @@ Conts-VSinger 数据校验脚本
   6. Lyrics.txt 存在性与 lyricsType 一致性
   7. singer 校验：字符串或字符串数组；数组第 1 位必须是归属成员（= 曲目所在成员），
      其余为合唱 / 客串，重复成员报错，未登记的成员给警告
+  8. duration：schema 里是可选项，缺失只给警告（不阻塞），有值则由 schema 校验格式
 
 用法：
   python tools/validate.py            # 校验全仓库，警告不阻塞
@@ -40,6 +41,7 @@ ID_RE = re.compile(r"^[\u4e00-\u9fffA-Za-z0-9]+/[\u4e00-\u9fffA-Za-z0-9]+$")
 # 脚手架留下、必须在上线前替换掉的占位值
 PLACEHOLDER_DATE = "1970-01-01"
 PLACEHOLDER_MARKS = ("待填写", "TODO", "FIXME", "xxxxxxx")
+
 
 
 class Report:
@@ -183,6 +185,23 @@ def check_placeholder_fields(data, path):
             report.err(f"{rel(path)}: producers.{key}（{label}）为空，至少填一位作者")
 
 
+def check_duration(data, path):
+    """duration 一致性检查。
+
+    schema 里 duration 是可选的（不在 required 里），所以「没填」不阻塞；
+    但历史上正是因为没有提示，后来的曲目一个个都把时长漏了，这里补一条警告。
+    格式错（如 3:6、3分56秒）由 song.schema.json 的 pattern 报错，不在此重复报。
+    """
+    value = data.get("duration")
+    if value is None or (isinstance(value, str) and not value.strip()):
+        report.warn(
+            f"{rel(path)}: 缺 duration，建议补上曲目时长（m:ss 或 h:mm:ss）"
+        )
+        return
+    if isinstance(value, str) and value != value.strip():
+        report.err(f"{rel(path)}: duration={value!r} 首尾有多余空白")
+
+
 def check_lyrics(song_dir, data):
     """Lyrics.txt 存在性、与 lyricsType 的一致性、占位残留。"""
     lyrics_file = data.get("lyricsFile") or "Lyrics.txt"
@@ -290,6 +309,7 @@ def main():
 
             validate_against(song_validator, sdata, contents, "song")
             check_placeholder_fields(sdata, contents)
+            check_duration(sdata, contents)
 
             expected_id = f"{slug}/{song_slug}"
             sid = sdata.get("id")

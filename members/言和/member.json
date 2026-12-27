@@ -1,0 +1,15 @@
+{
+  "id": "言和",
+  "name": "言和",
+  "nameEn": "Yan He",
+  "aliases": [
+    "阿和"
+  ],
+  "engine": "VOCALOID 3/5, ACE AI",
+  "language": "zh-CN",
+  "debut": "2013-07-11",
+  "links": {
+    "official": "https://vsinger.com/vsinger",
+    "bilibili": "https://space.bilibili.com/406948276"
+  }
+}

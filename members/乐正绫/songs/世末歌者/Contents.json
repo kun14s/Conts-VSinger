@@ -1,0 +1,46 @@
+{
+  "schemaVersion": "1.0",
+  "id": "乐正绫/世末歌者",
+  "title": "世末歌者",
+  "titleAlt": [],
+  "singer": "乐正绫",
+  "releaseDate": "2016-08-25",
+  "producers": {
+    "lyricist": [
+      "COP"
+    ],
+    "composer": [
+      "COP"
+    ],
+    "arranger": [
+      "COP"
+    ],
+    "tuner": [
+      "COP"
+    ],
+    "mixer": [
+      "COP"
+    ],
+    "illustrator": [
+      "COP"
+    ],
+    "pv": [
+      "唯Tu",
+      "冰镇甜豆浆",
+      "莫雪"
+    ]
+  },
+  "tags": [
+    "原创"
+  ],
+  "language": "zh-CN",
+  "duration": "6:03",
+  "links": {
+    "bilibili": "BV1Qs411k7Qv"
+  },
+  "lyricsFile": "Lyrics.txt",
+  "lyricsType": "external",
+  "copyright": "all-rights-reserved",
+  "source": "https://www.bilibili.com/video/BV1Qs411k7Qv",
+  "notes": ""
+}

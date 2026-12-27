@@ -1,0 +1,46 @@
+{
+  "schemaVersion": "1.0",
+  "id": "洛天依/得过且过的勇者",
+  "title": "得过且过的勇者",
+  "titleAlt": [],
+  "singer": [
+    "洛天依",
+    "言和"
+  ],
+  "releaseDate": "2019-03-22",
+  "producers": {
+    "lyricist": [
+      "ilem"
+    ],
+    "composer": [
+      "ilem"
+    ],
+    "arranger": [
+      "ilem"
+    ],
+    "tuner": [
+      "ilem"
+    ],
+    "mixer": [
+      "ilem"
+    ],
+    "illustrator": [
+      "ilem"
+    ],
+    "pv": [
+      "ilem"
+    ]
+  },
+  "tags": [
+    "原创"
+  ],
+  "language": "zh-CN",
+  "links": {
+    "bilibili": "BV1Zb411j7vb"
+  },
+  "lyricsFile": "Lyrics.txt",
+  "lyricsType": "external",
+  "copyright": "all-rights-reserved",
+  "source": "https://www.bilibili.com/video/BV1Zb411j7vb",
+  "notes": ""
+}
