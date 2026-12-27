@@ -19,7 +19,7 @@ body:
     id: target
     attributes:
       label: 目标曲目 id
-      description: 形如 洛天依/66CCFF
+      description: 形如 洛天依/66CCFF，前半段是归属成员（合唱曲目也写在归属成员下）
       placeholder: 洛天依/66CCFF
     validations:
       required: true

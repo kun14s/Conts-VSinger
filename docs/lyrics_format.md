@@ -28,9 +28,24 @@
 | 标签 | 含义 |
 |---|---|
 | ti | 标题 |
-| ar | 演唱者 |
+| ar | 演唱者，多歌手用顿号连接，见下 |
 | by | 词作者 |
 | lyrics | full / partial / external，与 Contents.json 的 lyricsType 对应 |
+
+### 多歌手的 [ar:] 写法
+
+`[ar:]` 与 `Contents.json` 的 `singer` 对应：多歌手用顿号 `、` 连接，顺序与 `singer` 数组一致（第 1 位是归属成员）。
+
+```text
+# singer: ["洛天依", "乐正绫", "言和"]
+[ti:某首合唱曲]
+[ar:洛天依、乐正绫、言和]
+[lyrics:external]
+```
+
+- 不要用逗号、斜杠或 `&` 连接，统一顿号，便于程序解析。
+- 单人曲目就写单个名字，不加顿号。
+- 脚手架和 GUI 新建曲目时会自动按这个格式生成占位文件。
 
 ---
 
@@ -76,6 +91,14 @@
 ```text
 [ti:某曲目]
 [ar:洛天依]
+[lyrics:external]
+```
+
+合唱 / 客串时 `[ar:]` 写全部歌手（顿号连接）：
+
+```text
+[ti:某首合唱曲]
+[ar:洛天依、乐正绫]
 [lyrics:external]
 ```
 

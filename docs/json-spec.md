@@ -13,12 +13,40 @@
 | schemaVersion | string | 固定 "1.0" |
 | id | string | <成员名>/<曲目名>，必须与路径一致 |
 | title | string | 曲目主标题 |
-| singer | string | 演唱的 VSinger 成员中文名，须与成员目录的 name 一致 |
+| singer | string \| string[] | 演唱的成员中文名，须与成员目录的 name 一致；合唱 / 客串写数组，第 1 位是归属成员（见下） |
 | releaseDate | string | YYYY-MM-DD |
 | producers | object | 至少含 lyricist 与 composer |
 | lyricsType | string | full / partial / none / external |
 | copyright | string | all-rights-reserved / cc-by / public-domain / authorized |
 | source | string | 信息来源链接，URI |
+
+### singer：单人 / 合唱 / 客串
+
+`singer` 支持两种形态，Schema 用 `oneOf` 同时接受：
+
+```jsonc
+// 单人曲目：字符串
+"singer": "洛天依"
+
+// 合唱 / 客串曲目：字符串数组，第 1 位是归属成员
+"singer": ["洛天依", "乐正绫", "言和"]
+```
+
+规则：
+
+| 规则 | 说明 |
+|---|---|
+| 第 1 位 = 归属成员 | 必须等于 `id` 前半段，也就是曲目目录所在的成员（`members/<归属成员>/songs/<曲目>/`） |
+| 其余位置 = 合唱 / 客串 | 顺序即演唱顺序，排在归属成员之后 |
+| 一份目录 | 合唱曲目只建一份目录，放在归属成员下；其他歌手不复制目录，靠 `singer` 数组体现 |
+| 不重复 | 数组内成员不可重复；`uniqueItems: true` |
+| 只有一位歌手 | 直接写字符串，不要写成长度为 1 的数组 |
+| 成员须已登记 | 数组里的每个名字都应在 `members/` 下有对应成员（不存在时 `validate.py` 给警告） |
+
+`songs.json` 索引里会同时给出两个字段，便于检索：
+
+- `singer`：原样复制 `Contents.json` 的写法（字符串或数组）
+- `singers`：拆好的名字数组，第 1 位是归属成员
 
 ### 可选字段
 
@@ -104,6 +132,13 @@ CI：`.github/workflows/validate.yml`
 4. 全局 id 去重
 5. 占位/空值拦截（`source` 为空、`releaseDate` 为 `1970-01-01`、`lyricist`/`composer` 为空、`Lyrics.txt` 残留“待填写”）
 6. `Lyrics.txt` 与 lyricsType 一致性
+7. singer 校验（字符串或数组；数组第 1 位须为归属成员，详见下）
+
+> singer 专项：
+> - 数组第 1 位不是归属成员 → 错误
+> - 数组里有重复成员、或数组为空 → 错误
+> - 只有 1 个元素的数组 → 警告（应写成字符串）
+> - 合唱 / 客串成员未在 `members/` 中登记 → 警告
 
 索引同步由 `python tools/build_index.py --check` 单独把关：CI 会比对
 `songs.json`、`members/index.md` 与当前数据是否一致，忘记重建索引的 PR 会失败。

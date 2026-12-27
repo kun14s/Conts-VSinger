@@ -4,7 +4,9 @@ Conts-VSinger 索引生成器
 
 功能：
   - 扫描 members/ 生成全量扁平索引 songs.json
-  - 生成 members/index.md（成员 + 曲目一览）
+      · singer 原样保留（字符串 / 数组）
+      · singers 是拆好的名字数组，第 1 位是归属成员，其后为合唱 / 客串
+  - 生成 members/index.md（成员 + 曲目一览，含「参与曲目（合唱 / 客串）」小节）
   - --check 模式：不写盘，而是比对“生成结果”与磁盘上的现有文件
       不一致（或文件缺失）→ 退出码 1，用于 CI 拦住忘记重建索引的 PR
 
@@ -32,6 +34,17 @@ def load_json(path):
     except (json.JSONDecodeError, OSError) as e:
         errors.append(f"{path.relative_to(ROOT)}: {e}")
         return None
+
+
+def singer_names(value):
+    """singer 字段 → 名字列表（字符串或字符串数组都接受，顺序保留）。"""
+    if isinstance(value, str):
+        raw = [value]
+    elif isinstance(value, (list, tuple)):
+        raw = [v for v in value if isinstance(v, str)]
+    else:
+        return []
+    return [s.strip() for s in raw if s.strip()]
 
 
 def scan():
@@ -63,12 +76,15 @@ def scan():
             sdata = load_json(contents)
             if sdata is None:
                 continue
+            singers = singer_names(sdata.get("singer"))
             # 精简索引条目：保留检索/展示需要的字段，去掉内部占位
             songs.append({
                 "id": sdata.get("id"),
                 "title": sdata.get("title"),
                 "titleAlt": sdata.get("titleAlt", []),
+                # singer 保留原样（字符串 / 数组），singers 是拆好的数组，第 1 位为归属成员
                 "singer": sdata.get("singer"),
+                "singers": singers,
                 "releaseDate": sdata.get("releaseDate"),
                 "producers": sdata.get("producers", {}),
                 "tags": sdata.get("tags", []),
@@ -83,9 +99,16 @@ def scan():
 
 
 def build_member_md(members, songs):
-    by_singer = {}
+    # 归属成员 = singers[0]；其余歌手记「参与（合唱 / 客串）」
+    by_owner = {}
+    by_guest = {}
     for s in songs:
-        by_singer.setdefault(s.get("singer"), []).append(s)
+        singers = s.get("singers") or []
+        owner = singers[0] if singers else None
+        by_owner.setdefault(owner, []).append(s)
+        for guest in singers[1:]:
+            if guest != owner:
+                by_guest.setdefault(guest, []).append(s)
 
     lines = ["# 成员与曲目索引", ""]
     lines.append("> 本文件由 tools/build_index.py 自动生成，请勿手工编辑。")
@@ -93,19 +116,39 @@ def build_member_md(members, songs):
 
     for m in members:
         name = m.get("name")
+        owned = by_owner.get(name, [])
+        guest_songs = by_guest.get(name, [])
         lines.append(f"## {name}（{m.get('nameEn')}）")
         lines.append("")
         lines.append(f"- id: {m.get('id')}")
         lines.append(f"- 引擎: {m.get('engine')}")
-        lines.append(f"- 曲目数: {len(by_singer.get(name, []))}")
+        lines.append(f"- 曲目数: {len(owned)}")
+        if guest_songs:
+            lines.append(f"- 参与曲目数（合唱 / 客串）: {len(guest_songs)}")
         lines.append("")
-        lines.append("| 曲目 | 日期 | 状态 |")
-        lines.append("|---|---|---|")
-        for s in by_singer.get(name, []):
+        lines.append("| 曲目 | 演唱 | 日期 | 状态 |")
+        lines.append("|---|---|---|---|")
+        for s in owned:
+            singers = "、".join(s.get("singers") or []) or str(s.get("singer") or "")
             lines.append(
-                f"| {s.get('title')} | {s.get('releaseDate')} | {s.get('lyricsType')} |"
+                f"| {s.get('title')} | {singers} | "
+                f"{s.get('releaseDate')} | {s.get('lyricsType')} |"
             )
         lines.append("")
+
+        if guest_songs:
+            lines.append("参与曲目（合唱 / 客串）：")
+            lines.append("")
+            lines.append("| 曲目 | 归属成员 | 日期 | 状态 |")
+            lines.append("|---|---|---|---|")
+            for s in guest_songs:
+                singer_list = s.get("singers") or []
+                owner = singer_list[0] if singer_list else ""
+                lines.append(
+                    f"| {s.get('title')} | {owner} | "
+                    f"{s.get('releaseDate')} | {s.get('lyricsType')} |"
+                )
+            lines.append("")
 
     return "\n".join(lines) + "\n"
 

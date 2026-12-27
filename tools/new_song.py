@@ -5,6 +5,7 @@ Conts-VSinger 曲目脚手架
 用法：
   python tools/new_song.py "洛天依" "直到最后一天"
   python tools/new_song.py "洛天依" "66CCFF" --bv BV1xx411c7xx
+  python tools/new_song.py "洛天依" "某首合唱曲" --singer "乐正绫" --singer "言和"
   python tools/new_song.py --member "言和"              # 仅创建/补齐成员
   python tools/new_song.py "洛天依" "某曲目" --dry-run  # 只打印将生成什么
 
@@ -13,6 +14,12 @@ Conts-VSinger 曲目脚手架
   - 曲目目录名 = 第二个参数原样（如 直到最后一天 → songs/直到最后一天/）
   - 目录名只保留 中文、A-Z a-z 0-9；空格与其他符号会被去掉，其余原样保留
   - 不做拼音转换，不做大小写转换
+
+多歌手（合唱 / 客串）：
+  - 第一个参数是归属成员（主唱），曲目目录就建在它下面
+  - --singer 追加合唱 / 客串成员，可重复多次，顺序即演唱顺序
+  - Contents.json 的 singer：单人写字符串，多人写成数组，第 1 位是归属成员
+  - 客串成员目录若不存在，会顺带生成成员骨架（不覆盖已有文件）
 
 行为：
   - 成员目录不存在则创建，并生成 member.json 骨架
@@ -69,15 +76,31 @@ def write_if_absent(path: Path, content: str, dry_run: bool):
     print(f"  写入: {path.relative_to(ROOT)}")
 
 
-def lyrics_placeholder(title: str, member: str) -> str:
+def split_singer_args(raw):
+    """--singer 参数列表 → 名字列表：支持重复传参，也支持逗号 / 顿号一次写多个。"""
+    names = []
+    for item in raw or []:
+        for name in re.split(r"[、,，/&＋+]", str(item)):
+            name = name.strip()
+            if name and name not in names:
+                names.append(name)
+    return names
+
+
+def lyrics_placeholder(title: str, singer) -> str:
     """external 占位 Lyrics.txt 的标准模板。
 
+    singer 可以是单个名字，也可以是名字列表；多歌手时 [ar:] 写成「洛天依、乐正绫」。
     songs.py（GUI）新建曲目时也复用本函数，保证命令行与 GUI 两条入口
     写出的模板完全一致，改动只需改这一处。
     """
+    if isinstance(singer, (list, tuple)):
+        singer_text = "、".join(str(s) for s in singer if str(s).strip())
+    else:
+        singer_text = str(singer or "")
     return (
         f"[ti:{title}]\n"
-        f"[ar:{member}]\n"
+        f"[ar:{singer_text}]\n"
         "[lyrics:external]\n\n"
         "本曲歌词未获收录授权，请前往原始发布页查看：\n"
         "（待填写来源链接）\n"
@@ -123,9 +146,17 @@ def ensure_member(name: str, dry_run: bool) -> str:
 
 def main():
     parser = argparse.ArgumentParser(description="Conts-VSinger 曲目脚手架")
-    parser.add_argument("member", nargs="?", help="成员名（原样作为目录名）")
+    parser.add_argument("member", nargs="?", help="归属成员 / 主唱名（原样作为目录名）")
     parser.add_argument("title", nargs="?", help="曲目标题（原样作为目录名）")
     parser.add_argument("--member-only", action="store_true", help="仅创建成员目录")
+    parser.add_argument(
+        "--singer",
+        action="append",
+        default=[],
+        metavar="成员名",
+        help="合唱 / 客串成员，可重复；也支持「乐正绫、言和」一次写多个。"
+        "第一个位置参数是归属成员，顺序即演唱顺序",
+    )
     parser.add_argument("--bv", default="", help="B站 BV 号")
     parser.add_argument("--date", default="", help="发布日期 YYYY-MM-DD")
     parser.add_argument("--dry-run", action="store_true", help="只打印不写文件")
@@ -149,15 +180,25 @@ def main():
     song_folder = folder_of(args.title, "曲目")
     song_dir = MEMBERS_DIR / member_folder / "songs" / song_folder
 
+    # 归属成员固定第 1 位，其后是 --singer 传入的合唱 / 客串，去重保序
+    guests = [g for g in split_singer_args(args.singer) if g != args.member]
+    singers = [args.member] + guests
+    singer_field = singers[0] if len(singers) == 1 else singers
+
     print(f"创建曲目：{args.member} / {args.title}")
+    if guests:
+        print(f"  演唱：{'、'.join(singers)}（归属成员 {args.member}，合唱 / 客串 {'、'.join(guests)}）")
     print(f"  id: {member_folder}/{song_folder}")
+
+    for guest in guests:
+        ensure_member(guest, args.dry_run)
 
     contents = {
         "schemaVersion": "1.0",
         "id": f"{member_folder}/{song_folder}",
         "title": args.title,
         "titleAlt": [],
-        "singer": args.member,
+        "singer": singer_field,
         # 故意留空：validate.py 会报错，逼你填真实日期（不用 1970-01-01 这类占位）
         "releaseDate": args.date or "",
         "producers": {
@@ -185,7 +226,7 @@ def main():
         args.dry_run,
     )
 
-    placeholder = lyrics_placeholder(args.title, args.member)
+    placeholder = lyrics_placeholder(args.title, singer_field)
     write_if_absent(song_dir / "Lyrics.txt", placeholder, args.dry_run)
 
     print("\n注意：脚手架产出默认是不合格状态，validate.py 会报错，直到你补齐：")
@@ -193,6 +234,8 @@ def main():
     print("  - producers.lyricist / composer（作词、作曲）")
     print("  - source（信息来源链接）")
     print("  - Lyrics.txt 里的“待填写来源链接”替换为真实链接")
+    if guests:
+        print("  - 客串成员的 member.json 若 engine 为空，请补上声库引擎")
     print("\n下一步：")
     print(f"  1. 填写 members/{member_folder}/songs/{song_folder}/Contents.json")
     print("   2. 如确认歌词可收录，改 lyricsType 并写入 Lyrics.txt")

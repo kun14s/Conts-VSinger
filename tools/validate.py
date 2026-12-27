@@ -9,6 +9,8 @@ Conts-VSinger 数据校验脚本
   4. 全局 id 去重
   5. 占位/空值检查（source 为空、releaseDate=1970-01-01、作词作曲为空、Lyrics.txt 留“待填写”）
   6. Lyrics.txt 存在性与 lyricsType 一致性
+  7. singer 校验：字符串或字符串数组；数组第 1 位必须是归属成员（= 曲目所在成员），
+     其余为合唱 / 客串，重复成员报错，未登记的成员给警告
 
 用法：
   python tools/validate.py            # 校验全仓库，警告不阻塞
@@ -79,6 +81,37 @@ def rel(path):
         return str(path.relative_to(ROOT))
     except ValueError:
         return str(path)
+
+
+def singer_names(value):
+    """singer 字段 → 名字列表。字符串与字符串数组都接受，顺序原样保留。"""
+    if isinstance(value, str):
+        raw = [value]
+    elif isinstance(value, (list, tuple)):
+        raw = [v for v in value if isinstance(v, str)]
+    else:
+        return []
+    return [s.strip() for s in raw if s.strip()]
+
+
+def scan_member_names():
+    """已登记的成员名集合（目录名 + member.json 的 name），用于校验合唱 / 客串。"""
+    names = set()
+    if not MEMBERS_DIR.exists():
+        return names
+    for member_dir in sorted(p for p in MEMBERS_DIR.iterdir() if p.is_dir()):
+        names.add(member_dir.name)
+        member_json = member_dir / "member.json"
+        if not member_json.exists():
+            continue
+        try:
+            data = json.loads(member_json.read_text(encoding="utf-8"))
+        except (json.JSONDecodeError, OSError):
+            continue
+        name = data.get("name")
+        if isinstance(name, str) and name.strip():
+            names.add(name.strip())
+    return names
 
 
 def load_json(path):
@@ -200,6 +233,7 @@ def main():
 
     seen_member_ids = {}
     seen_song_ids = {}
+    known_members = scan_member_names()
 
     for member_dir in sorted(p for p in MEMBERS_DIR.iterdir() if p.is_dir()):
         slug = member_dir.name
@@ -272,9 +306,32 @@ def main():
                 seen_song_ids[sid] = rel(contents)
 
             mname = member_data.get("name")
-            singer = sdata.get("singer")
-            if mname and singer and singer != mname:
-                report.warn(f"{rel(contents)}: singer={singer!r} 与成员 {mname!r} 不一致")
+            raw_singer = sdata.get("singer")
+            singers = singer_names(raw_singer)
+
+            if isinstance(raw_singer, list):
+                if len(raw_singer) == 1:
+                    report.warn(
+                        f"{rel(contents)}: singer 是只有 1 个元素的数组，"
+                        "单歌手请直接写字符串"
+                    )
+                if len(set(singers)) != len(singers):
+                    report.err(f"{rel(contents)}: singer 数组里有重复成员")
+
+            if not singers:
+                report.err(f"{rel(contents)}: singer 为空，至少填写一位歌手")
+            else:
+                owner_ok = {x for x in (mname, slug) if x}
+                if owner_ok and singers[0] not in owner_ok:
+                    report.err(
+                        f"{rel(contents)}: singer 第 1 位 {singers[0]!r} 不是归属成员，"
+                        f"应为 {mname or slug!r}（合唱 / 客串成员放在其后）"
+                    )
+                for guest in singers[1:]:
+                    if guest not in known_members:
+                        report.warn(
+                            f"{rel(contents)}: 合唱 / 客串成员 {guest!r} 尚未在 members/ 中登记"
+                        )
 
             check_lyrics(song_dir, sdata)
 

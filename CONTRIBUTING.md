@@ -32,7 +32,10 @@ python songs.py
 - 点击成员节点：编辑 `members/<成员>/member.json`
 - 点击曲目节点：编辑 `Contents.json` 与 `Lyrics.txt`
 - 顶部可新建成员、新建曲目、删除当前选中项、保存、校验
+- **多歌手（合唱 / 客串）**：元数据表单里 `singer` 是「一行一位歌手」的文本框；新建曲目时先选归属成员（主唱），再在「合唱 / 客串成员」框里按住 Ctrl 多选
+- 左侧树会把合唱曲目在归属成员下标注「（+乐正绫）」，同时在客串成员的「参演 · 合唱 / 客串」分组里再列一次；搜索框也可以按歌手名搜
 - 保存曲目时，若 `lyricsType` 为空或不在 `full / partial / none / external` 中，会阻止保存；`copyright` 为空/非法也会阻止保存
+- 保存曲目时，`singer` 第 1 位必须等于曲目所在的成员目录名；改了归属成员会被拦下，需另建目录
 - 保存成员时，检查 `id` 与目录名一致，以及 `name`、`nameEn`、`engine`、`language` 等必填项
 - “校验”按钮调用 `tools/validate.py`
 
@@ -65,6 +68,10 @@ python tools/new_song.py "乐正绫" "直到最后一天"
 # 脚手架产出默认不合格，validate.py 会逐条告诉你要补什么：
 # 填 members/乐正绫/songs/直到最后一天/Contents.json
 # 按需填写 Lyrics.txt（external 时把占位链接换成真实来源链接）
+
+# 合唱 / 客串：第一个参数是归属成员（主唱），--singer 追加其他歌手，可重复，
+# 也可以写成 --singer "乐正绫、言和"
+python tools/new_song.py "洛天依" "某首合唱曲" --singer "乐正绫" --singer "言和"
 ```
 
 ```bash
@@ -96,6 +103,8 @@ git push origin add-song-zhidaozuihouyitian
 - [ ] 若新建成员，`members/<成员>/member.json` 的 `id` 与目录名一致，必填字段完整
 - [ ] 曲目目录名 = 曲目标题本身，符合 `docs/naming.md`
 - [ ] `Contents.json` 的 `id` 等于 `<成员名>/<曲目名>`，与路径一致
+- [ ] `singer` 已填：单人写字符串；合唱 / 客串写数组，且第 1 位等于归属成员（= 曲目所在成员目录名）
+- [ ] 合唱 / 客串涉及的其他成员，都在 `members/` 下有对应目录（否则 `validate.py` 会警告）
 - [ ] `releaseDate` 为真实日期，不是占位的 `1970-01-01`
 - [ ] `producers` 的 `lyricist` 与 `composer` 已填
 - [ ] `source` 填了信息来源链接
@@ -104,6 +113,25 @@ git push origin add-song-zhidaozuihouyitian
 - [ ] 本地 `python tools/validate.py --strict` 通过（与 CI 同一标准）
 - [ ] 本地 `python tools/build_index.py` 已更新 `songs.json` 与 `members/index.md`，且 `--check` 通过
 - [ ] 若使用 `songs.py`，保存后已重新运行上述校验与索引脚本
+
+### 多歌手（合唱 / 客串）怎么记
+
+合唱曲目**只建一份目录**，避免同一首歌在多个成员下重复出现：
+
+| 字段 | 单人曲目 | 合唱 / 客串曲目 |
+|---|---|---|
+| 目录位置 | `members/<成员>/songs/<曲目>/` | `members/<归属成员>/songs/<曲目>/` |
+| `singer` | `"洛天依"` | `["洛天依", "乐正绫", "言和"]` |
+| 数组第 1 位 | — | 归属成员，必须等于曲目所在的成员目录名 |
+| 其余位置 | — | 合唱 / 客串成员，顺序即演唱顺序 |
+| `Lyrics.txt` 的 `[ar:]` | `[ar:洛天依]` | `[ar:洛天依、乐正绫、言和]` |
+
+规则要点：
+
+- **归属成员怎么定**：一般是主唱 / 首位演唱者；多人对唱难以判断时按发布时标注的第一位歌手。
+- 数组里不要写重复成员；只排到一位歌手时，直接写字符串，别写成长度为 1 的数组。
+- 合唱 / 客串成员必须在 `members/` 下有目录；脚手架会自动补齐成员骨架，GUI 会提示你补。
+- 归属成员一旦定了就别改：`id` 与目录路径绑定，换归属成员等于换路径，需新建目录并删除旧目录。
 
 ---
 

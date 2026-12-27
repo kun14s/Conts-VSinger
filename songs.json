@@ -1,12 +1,57 @@
 {
   "generatedBy": "tools/build_index.py",
-  "count": 2,
+  "count": 3,
   "songs": [
+    {
+      "id": "洛天依/66CCFF",
+      "title": "66CCFF",
+      "titleAlt": [],
+      "singer": "洛天依",
+      "singers": [
+        "洛天依"
+      ],
+      "releaseDate": "2012-09-22",
+      "producers": {
+        "lyricist": [
+          "衫田朗"
+        ],
+        "composer": [
+          "衫田朗"
+        ],
+        "arranger": [
+          "衫田朗"
+        ],
+        "tuner": [
+          "衫田朗"
+        ],
+        "mixer": [
+          "衫田朗"
+        ],
+        "illustrator": [
+          "衫田朗"
+        ],
+        "pv": [
+          "衫田朗"
+        ]
+      },
+      "tags": [
+        "原创"
+      ],
+      "links": {
+        "bilibili": "BV1ix411F7TB"
+      },
+      "lyricsType": "external",
+      "copyright": "all-rights-reserved",
+      "path": "members/洛天依/songs/66CCFF"
+    },
     {
       "id": "乐正绫/直到最后一天",
       "title": "直到最后一天",
       "titleAlt": [],
       "singer": "乐正绫",
+      "singers": [
+        "乐正绫"
+      ],
       "releaseDate": "2025-04-12",
       "producers": {
         "lyricist": [
@@ -25,13 +70,13 @@
           "COPY"
         ],
         "illustrator": [
+          "COP"
+        ],
+        "pv": [
           "隔夜瓜",
           "鲜洋芋",
           "鸣哭哔哔",
           "清明跳河图"
-        ],
-        "pv": [
-          "张卡斯"
         ]
       },
       "tags": [
@@ -49,6 +94,9 @@
       "title": "人是猫",
       "titleAlt": [],
       "singer": "洛天依",
+      "singers": [
+        "洛天依"
+      ],
       "releaseDate": "2026-06-19",
       "producers": {
         "lyricist": [

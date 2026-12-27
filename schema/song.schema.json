@@ -40,9 +40,24 @@
       "description": "别名、译名、罗马音"
     },
     "singer": {
-      "type": "string",
-      "minLength": 1,
-      "description": "演唱的 VSinger 成员中文名"
+      "description": "演唱的 VSinger 成员中文名。合唱 / 客串用字符串数组，第 1 位必须是归属成员（= 曲目所在的成员目录），其余为合唱 / 客串，顺序即演唱顺序",
+      "oneOf": [
+        {
+          "type": "string",
+          "minLength": 1,
+          "description": "单人曲目"
+        },
+        {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": "合唱 / 客串曲目，第 1 位为归属成员"
+        }
+      ]
     },
     "releaseDate": {
       "type": "string",

@@ -23,6 +23,7 @@ members/
 ```
 
 - 目录名就是名字本身：不做拼音、不转小写，只允许**中文、A-Z a-z、0-9**，空格与符号会被去掉。
+- 合唱 / 客串曲目只建一份目录，放在**归属成员**（`singer` 数组第 1 位）下，不重复建目录；字段写法见 [`docs/json-spec.md`](./docs/json-spec.md)。
 - 命名规则见 [`docs/naming.md`](./docs/naming.md)。
 - 字段规范见 [`docs/json-spec.md`](./docs/json-spec.md) 与 [`schema/`](./schema/)。
 - 根目录的 `songs.py` 是本地 GUI 管理工具，可新建/编辑/删除成员与曲目。
@@ -52,7 +53,9 @@ GUI 支持：
 
 - 新建/编辑成员，直接维护 `members/<成员>/member.json`
 - 新建/编辑/删除曲目，维护 `Contents.json` 与 `Lyrics.txt`
-- 保存前检查 `lyricsType`、`copyright`、`id` 与目录一致性、`releaseDate`、`producers` 等字段
+- **多歌手（合唱 / 客串）**：元数据表单里 `singer` 是「一行一位歌手」的文本框，可随时增删歌手；新建曲目对话框先选归属成员（主唱），再在「合唱 / 客串成员」框里按住 Ctrl 多选
+- 左侧树把合唱曲目挂在归属成员下并标注「（+乐正绫）」，同时在客串成员的「参演 · 合唱 / 客串」分组里再列一次，搜索框也能按歌手名搜
+- 保存前检查 `lyricsType`、`copyright`、`id` 与目录一致性、`releaseDate`、`producers` 等字段；`singer` 第 1 位必须与曲目所在的成员目录一致
 - 顶部“校验”按钮调用 `tools/validate.py`
 
 > GUI 保存不会自动重建索引。提交前仍需执行：
@@ -70,9 +73,13 @@ git clone https://github.com/kun14s/Conts-VSinger.git
 cd Conts-VSinger
 pip install -r requirements.txt
 python tools/new_song.py "乐正绫" "直到最后一天"
+
+# 合唱 / 客串：第一个参数是归属成员（主唱），--singer 追加其他歌手，可重复
+python tools/new_song.py "洛天依" "某首合唱曲" --singer "乐正绫" --singer "言和"
 ```
 
 - 填写 `members/乐正绫/songs/直到最后一天/Contents.json`
+- 合唱曲目只建一份目录，放在归属成员下；`singer` 写成 `["洛天依", "乐正绫", "言和"]`，第 1 位必须是归属成员
 - 如需收录歌词，确认版权状态后再填 `Lyrics.txt`
 
 ```bash
@@ -97,7 +104,7 @@ python tools/build_index.py --check
 |---|---|
 | id | 成员名/曲目名，必须与路径一致 |
 | title / titleAlt | 歌名 / 别名、译名、罗马音 |
-| singer | 演唱的 VSinger 成员 |
+| singer | 演唱的 VSinger 成员：单人是字符串 `"洛天依"`，合唱 / 客串是数组 `["洛天依", "乐正绫"]`，**数组第 1 位是归属成员** |
 | releaseDate | YYYY-MM-DD |
 | producers | 作词、作曲、编曲、调教、混音、曲绘、PV（均为数组） |
 | tags | 如 原创、翻唱、电子 |
@@ -149,6 +156,7 @@ python tools/build_index.py --check
 - [x] 数据规范与 Schema
 - [x] CI 校验 + 脚手架脚本
 - [x] 本地 GUI 管理工具 `songs.py`
+- [x] 合唱 / 客串多歌手（`singer` 字符串或数组）
 - [ ] 样板曲目 10 首
 - [ ] 开放社区投稿
 - [ ] `songs.json` 全量索引 + 检索前端

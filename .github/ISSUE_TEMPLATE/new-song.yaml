@@ -1,6 +1,6 @@
 name: 新增曲目
-description: 提交一首 VSinger 曲目的基本信息（无需会写 JSON）
-title: "[New Song] 成员名 - 曲目名"
+description: 提交一首 VSinger 曲目的基本信息，含合唱 / 客串（无需会写 JSON）
+title: "[New Song] 归属成员 - 曲目名"
 labels: ["data:new-song"]
 body:
   - type: markdown
@@ -8,14 +8,24 @@ body:
       value: |
         填完这张表，维护者会帮你生成目录和 PR。不确定的字段留空即可。
 
+        合唱 / 客串曲目：曲目只会建一份目录，放在「归属成员」下（通常是主唱），
+        其余歌手填到下一栏即可。
+
   - type: input
     id: member
     attributes:
-      label: 成员
-      description: 演唱的 VSinger 成员中文名
+      label: 归属成员（主唱）
+      description: 演唱的 VSinger 成员中文名；合唱时填主唱 / 标注的第一位歌手，目录会建在这个成员下
       placeholder: 洛天依
     validations:
       required: true
+
+  - type: input
+    id: other_singers
+    attributes:
+      label: 合唱 / 客串成员（可选）
+      description: 除归属成员外的其他歌手，用顿号或逗号分隔；留空表示单人曲目
+      placeholder: 乐正绫、言和
 
   - type: input
     id: title

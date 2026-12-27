@@ -5,6 +5,19 @@ Conts-VSinger GUI 曲目/成员管理器
 用法：
     python songs.py
     python songs.py --repo /path/to/Conts-VSinger
+
+多歌手（合唱 / 客串）：
+    曲目的演唱者由 Contents.json 的 singer 字段表达：
+      - 单人：字符串             "singer": "洛天依"
+      - 多人：字符串数组         "singer": ["洛天依", "乐正绫"]
+    数组第 1 位是「归属成员」，决定曲目目录放在 members/<归属成员>/songs/ 下；
+    其余为合唱 / 客串，顺序即演唱顺序。
+    GUI 中的对应操作：
+      - 元数据表单里 singer 是「一行一位歌手」的文本框，可直接增删歌手；
+      - 新建曲目对话框先选归属成员（主唱），再在「合唱 / 客串成员」框里 Ctrl 多选；
+      - 左侧树里，合唱曲目在归属成员下标注「（+乐正绫）」，
+        同时在客串成员的「参演 · 合唱 / 客串」分组里出现一次；
+      - 保存时校验第 1 位歌手必须等于曲目所在成员目录名（改归属成员需另建目录）。
 """
 
 import argparse
@@ -64,15 +77,54 @@ SONG_ENUMS = {
 ID_PATTERN = re.compile(r"^[\u4e00-\u9fffA-Za-z0-9]+$")
 DATE_PATTERN = re.compile(r"^[0-9]{4}-[0-9]{2}-[0-9]{2}$")
 
+# 歌手名之间的分隔符：顿号为主，兼容逗号、斜杠、& 等顺手写法
+SINGER_SPLIT_PATTERN = re.compile(r"[、,，/&＋+]")
+
 # 兜底模板：仅当拿不到 tools/new_song.py 的 lyrics_placeholder 时使用，
 # 内容必须与 tools/new_song.py 中的标准模板逐字一致。
 FALLBACK_LYRICS_PLACEHOLDER = (
     "[ti:{title}]\n"
-    "[ar:{member}]\n"
+    "[ar:{singer}]\n"
     "[lyrics:external]\n\n"
     "本曲歌词未获收录授权，请前往原始发布页查看：\n"
     "（待填写来源链接）\n"
 )
+
+
+def split_singers(text) -> list:
+    """把各种歌手写法拆成名字列表：保留顺序、去空、去重。"""
+    if text is None:
+        return []
+    raw = []
+    if isinstance(text, str):
+        raw = [text]
+    elif isinstance(text, (list, tuple)):
+        raw = [str(it) for it in text]
+    else:
+        raw = [str(text)]
+
+    names = []
+    for item in raw:
+        for name in SINGER_SPLIT_PATTERN.split(item):
+            name = name.strip()
+            if name and name not in names:
+                names.append(name)
+    return names
+
+
+def join_singers(singers) -> str:
+    """歌手列表 → 展示 / 歌词标签用的顿号串。"""
+    return "、".join(singers)
+
+
+def singers_to_field(singers):
+    """歌手列表 → Contents.json 里 singer 的取值：单人写字符串，多人写数组。"""
+    names = split_singers(singers)
+    if not names:
+        return ""
+    if len(names) == 1:
+        return names[0]
+    return names
 
 
 def load_new_song_module(repo_root: Path):
@@ -91,16 +143,22 @@ def load_new_song_module(repo_root: Path):
         return None
 
 
-def build_lyrics_placeholder(repo_root: Path, title: str, member: str) -> str:
-    """新建曲目时的 external 占位 Lyrics.txt：复用 tools/new_song.py 的标准模板。"""
+def build_lyrics_placeholder(repo_root: Path, title: str, singer) -> str:
+    """新建曲目时的 external 占位 Lyrics.txt：复用 tools/new_song.py 的标准模板。
+
+    singer 可以是单个名字，也可以是名字列表（多歌手时 [ar:] 写成「洛天依、乐正绫」）。
+    """
+    singers = split_singers(singer)
+    singer_text = join_singers(singers)
     module = load_new_song_module(repo_root)
     builder = getattr(module, "lyrics_placeholder", None)
     if callable(builder):
-        try:
-            return builder(title, member)
-        except Exception:
-            pass
-    return FALLBACK_LYRICS_PLACEHOLDER.format(title=title, member=member)
+        for arg in (singers, singer_text):
+            try:
+                return builder(title, arg)
+            except Exception:
+                continue
+    return FALLBACK_LYRICS_PLACEHOLDER.format(title=title, singer=singer_text)
 
 
 def safe_name(name: str) -> str:
@@ -177,6 +235,11 @@ class Field:
         self.info = info or {}
         self.choices = self.info.get("enum") or SONG_ENUMS.get(key)
         self.kind = self._kind(value)
+
+        # singer 字段走专用编辑器：一行一位歌手，顺序有意义（第 1 位 = 归属成员）
+        if key == "singer" and not self.choices:
+            self.kind = "singers"
+
         self.var = None
         self.widget = None
 
@@ -186,7 +249,21 @@ class Field:
         body = ttk.Frame(row)
         body.pack(side=tk.LEFT, fill=tk.X, expand=True)
 
-        if self.kind == "bool":
+        if self.kind == "singers":
+            self.widget = tk.Text(body, height=3, wrap="none")
+            self.widget.pack(fill=tk.X, expand=True)
+            self.widget.insert("1.0", dump_list(split_singers(value)))
+            ttk.Label(
+                body,
+                text=(
+                    "一行一位歌手，顺序即演唱顺序。第 1 位是归属成员（必须等于曲目所在"
+                    "成员目录名），其后为合唱 / 客串；只有 1 位时自动写成字符串。"
+                ),
+                foreground="#666",
+                wraplength=560,
+                justify="left",
+            ).pack(anchor="w", pady=(1, 2))
+        elif self.kind == "bool":
             self.var = tk.BooleanVar(value=bool(value))
             ttk.Checkbutton(body, variable=self.var).pack(anchor="w")
         elif self.kind == "choice":
@@ -238,6 +315,10 @@ class Field:
         return "entry"
 
     def get(self):
+        if self.kind == "singers":
+            return singers_to_field(
+                split_singers(self.widget.get("1.0", "end-1c").splitlines())
+            )
         if self.kind == "bool":
             return bool(self.var.get())
         if self.kind in ("choice", "entry"):
@@ -278,7 +359,7 @@ class NewSongDialog(tk.Toplevel):
         frm = ttk.Frame(self, padding=12)
         frm.pack(fill=tk.BOTH, expand=True)
 
-        ttk.Label(frm, text="成员:").grid(row=0, column=0, sticky="w", pady=4)
+        ttk.Label(frm, text="归属成员(主唱):").grid(row=0, column=0, sticky="w", pady=4)
         self.member_var = tk.StringVar()
         ttk.Combobox(
             frm, textvariable=self.member_var, values=members, width=30, state="readonly"
@@ -286,16 +367,36 @@ class NewSongDialog(tk.Toplevel):
         if members:
             self.member_var.set(members[0])
 
-        ttk.Label(frm, text="曲目目录名:").grid(row=1, column=0, sticky="w", pady=4)
-        self.dir_var = tk.StringVar()
-        ttk.Entry(frm, textvariable=self.dir_var, width=32).grid(row=1, column=1, pady=4)
+        ttk.Label(frm, text="合唱 / 客串成员:").grid(
+            row=1, column=0, sticky="nw", pady=4
+        )
+        guest_box = ttk.Frame(frm)
+        guest_box.grid(row=1, column=1, sticky="we", pady=4)
+        self.guest_list = tk.Listbox(
+            guest_box, selectmode=tk.EXTENDED, height=min(6, max(3, len(members))), width=28
+        )
+        self.guest_list.pack(side=tk.LEFT, fill=tk.X, expand=True)
+        guest_scroll = ttk.Scrollbar(
+            guest_box, orient="vertical", command=self.guest_list.yview
+        )
+        guest_scroll.pack(side=tk.RIGHT, fill=tk.Y)
+        self.guest_list.config(yscrollcommand=guest_scroll.set)
+        for m in members:
+            self.guest_list.insert(tk.END, m)
+        ttk.Label(frm, text="按住 Ctrl 可多选，也可不选", foreground="#666").grid(
+            row=2, column=1, sticky="w"
+        )
 
-        ttk.Label(frm, text="标题(可选):").grid(row=2, column=0, sticky="w", pady=4)
+        ttk.Label(frm, text="曲目目录名:").grid(row=3, column=0, sticky="w", pady=4)
+        self.dir_var = tk.StringVar()
+        ttk.Entry(frm, textvariable=self.dir_var, width=32).grid(row=3, column=1, pady=4)
+
+        ttk.Label(frm, text="标题(可选):").grid(row=4, column=0, sticky="w", pady=4)
         self.title_var = tk.StringVar()
-        ttk.Entry(frm, textvariable=self.title_var, width=32).grid(row=2, column=1, pady=4)
+        ttk.Entry(frm, textvariable=self.title_var, width=32).grid(row=4, column=1, pady=4)
 
         btns = ttk.Frame(frm)
-        btns.grid(row=3, column=0, columnspan=2, pady=(10, 0))
+        btns.grid(row=5, column=0, columnspan=2, pady=(10, 0))
         ttk.Button(btns, text="确定", command=self.ok).pack(side=tk.LEFT, padx=4)
         ttk.Button(btns, text="取消", command=self.cancel).pack(side=tk.LEFT, padx=4)
 
@@ -314,6 +415,8 @@ class NewSongDialog(tk.Toplevel):
         member = self.member_var.get().strip()
         dirname = self.dir_var.get().strip()
         title = self.title_var.get().strip()
+        guests = [self.guest_list.get(i) for i in self.guest_list.curselection()]
+        guests = [g for g in guests if g != member]
         if not member or not dirname:
             messagebox.showerror("新建曲目", "成员名和曲目目录名不能为空", parent=self)
             return
@@ -324,7 +427,7 @@ class NewSongDialog(tk.Toplevel):
                 parent=self,
             )
             return
-        self.result = (member, dirname, title)
+        self.result = (member, dirname, title, guests)
         self.destroy()
 
     def cancel(self):
@@ -534,55 +637,124 @@ class ManagerApp(tk.Tk):
             if d.is_dir() and not d.name.startswith(".")
         ]
 
+    def known_member_names(self) -> set:
+        """已登记的成员标识：目录名 + member.json 的 name，用于校验合唱 / 客串。"""
+        names = set()
+        root = self.members_root()
+        if not root.is_dir():
+            return names
+        for d in sorted(root.iterdir()):
+            if not d.is_dir() or d.name.startswith("."):
+                continue
+            names.add(d.name)
+            mj = d / "member.json"
+            if mj.is_file():
+                try:
+                    data = json.loads(mj.read_text(encoding="utf-8"))
+                except Exception:
+                    continue
+                n = data.get("name")
+                if isinstance(n, str) and n.strip():
+                    names.add(n.strip())
+        return names
+
+    def collect_songs(self):
+        """扫描全仓库曲目：[{member, path, title, singers}]，singers 已拆成列表。"""
+        rows = []
+        root = self.members_root()
+        if not root.is_dir():
+            return rows
+        for member_dir in sorted(root.iterdir()):
+            if not member_dir.is_dir() or member_dir.name.startswith("."):
+                continue
+            songs_dir = member_dir / "songs"
+            if not songs_dir.is_dir():
+                continue
+            for sd in sorted(songs_dir.iterdir()):
+                if not (sd.is_dir() and (sd / "Contents.json").is_file()):
+                    continue
+                title, singers = "", []
+                try:
+                    data = json.loads((sd / "Contents.json").read_text(encoding="utf-8"))
+                    title = str(data.get("title", "") or "")
+                    singers = split_singers(data.get("singer"))
+                except Exception:
+                    pass
+                rows.append(
+                    {
+                        "member": member_dir.name,
+                        "path": sd,
+                        "title": title,
+                        "singers": singers,
+                    }
+                )
+        return rows
+
+    @staticmethod
+    def song_label(row) -> str:
+        """树上的曲目标签：多歌手时标出合唱 / 客串。"""
+        singers = row["singers"]
+        if len(singers) > 1:
+            return f"{row['path'].name}（+{join_singers(singers[1:])}）"
+        return row["path"].name
+
     def refresh_list(self):
         query = self.search_var.get().strip().lower()
         self.tree.delete(*self.tree.get_children())
         self._nodes = {}
 
-        total_songs = 0
         root = self.members_root()
         if not root.is_dir():
             self.status.set("未找到 members/ 目录")
             return
 
+        all_songs = self.collect_songs()
+        total_songs = 0
+
         for member_dir in sorted(root.iterdir()):
             if not member_dir.is_dir() or member_dir.name.startswith("."):
                 continue
+            name = member_dir.name
+            member_hit = bool(query) and query in name.lower()
 
-            songs_dir = member_dir / "songs"
-            song_dirs = []
-            if songs_dir.is_dir():
-                for sd in sorted(songs_dir.iterdir()):
-                    if sd.is_dir() and (sd / "Contents.json").is_file():
-                        song_dirs.append(sd)
+            def hit(row, member_hit=member_hit, name=name):
+                if not query or member_hit:
+                    return True
+                if query in row["path"].name.lower():
+                    return True
+                if query in row["title"].lower():
+                    return True
+                return any(query in s.lower() for s in row["singers"])
 
-            member_match = (not query) or (query in member_dir.name.lower())
-            matching_songs = []
-            for sd in song_dirs:
-                title = ""
-                try:
-                    data = json.loads((sd / "Contents.json").read_text(encoding="utf-8"))
-                    title = str(data.get("title", ""))
-                except Exception:
-                    pass
-                if (
-                    not query
-                    or member_match
-                    or query in sd.name.lower()
-                    or query in title.lower()
-                ):
-                    matching_songs.append(sd)
+            owned = [r for r in all_songs if r["member"] == name and hit(r)]
+            guest = [
+                r
+                for r in all_songs
+                if r["member"] != name and name in r["singers"] and hit(r)
+            ]
 
-            if query and not member_match and not matching_songs:
+            # 无搜索词时总是显示成员节点（方便补录 member.json）；
+            # 有搜索词时，成员名本身命中就保留，否则主唱 / 参演都没命中的隐藏
+            if query and not member_hit and not owned and not guest:
                 continue
 
-            parent = self.tree.insert("", "end", text=member_dir.name, open=True)
+            parent = self.tree.insert("", "end", text=name, open=True)
             self._nodes[parent] = ("member", member_dir)
 
-            for sd in matching_songs:
-                node = self.tree.insert(parent, "end", text=sd.name)
-                self._nodes[node] = ("song", sd)
+            for row in owned:
+                node = self.tree.insert(parent, "end", text=self.song_label(row))
+                self._nodes[node] = ("song", row["path"])
                 total_songs += 1
+
+            if guest:
+                group = self.tree.insert(
+                    parent, "end", text=f"参演 · 合唱 / 客串（{len(guest)}）"
+                )
+                self._nodes[group] = ("group", None)
+                for row in guest:
+                    text = f"{row['member']}／{self.song_label(row)}"
+                    node = self.tree.insert(group, "end", text=text)
+                    self._nodes[node] = ("song", row["path"])
 
         self.status.set(f"{total_songs} 首曲目")
 
@@ -596,6 +768,8 @@ class ManagerApp(tk.Tk):
         if not item:
             return
         kind, path = item
+        if kind == "group" or path is None:
+            return
         if kind == "member":
             self.load_member(path)
         else:
@@ -640,12 +814,18 @@ class ManagerApp(tk.Tk):
         self.raw_text.insert("1.0", json.dumps(data, ensure_ascii=False, indent=2))
 
         lt = str(data.get("lyricsType", "") or "").strip()
+        singers = split_singers(data.get("singer"))
+        singer_note = f" ｜ 演唱: {join_singers(singers)}" if singers else ""
         if not lt:
-            self.status.set("⚠ 当前曲目 lyricsType 为空，请选择 full/partial/none/external")
+            self.status.set(
+                "⚠ 当前曲目 lyricsType 为空，请选择 full/partial/none/external" + singer_note
+            )
         elif lt not in SONG_ENUMS["lyricsType"]:
-            self.status.set(f"⚠ lyricsType 非法: {lt}")
+            self.status.set(f"⚠ lyricsType 非法: {lt}" + singer_note)
         else:
-            self.status.set(f"已加载: {song_dir.parent.parent.name}/{song_dir.name}")
+            self.status.set(
+                f"已加载: {song_dir.parent.parent.name}/{song_dir.name}" + singer_note
+            )
 
     def load_member(self, member_dir: Path):
         member_json = member_dir / "member.json"
@@ -699,8 +879,37 @@ class ManagerApp(tk.Tk):
         if not str(data.get("title", "")).strip():
             errors.append("title 不能为空")
 
-        if not str(data.get("singer", "")).strip():
-            errors.append("singer 不能为空")
+        owner_dir = song_dir.parent.parent
+        owner = owner_dir.name
+        owner_ok = {owner}
+        owner_json = owner_dir / "member.json"
+        if owner_json.is_file():
+            try:
+                mdata = json.loads(owner_json.read_text(encoding="utf-8"))
+                if isinstance(mdata.get("name"), str) and mdata["name"].strip():
+                    owner_ok.add(mdata["name"].strip())
+            except Exception:
+                pass
+
+        singers = split_singers(data.get("singer"))
+        if not singers:
+            errors.append("singer 不能为空，至少填写一位歌手（第 1 位是归属成员）")
+        else:
+            if singers[0] not in owner_ok:
+                target = next(iter(owner_ok - {owner}), owner)
+                errors.append(
+                    f"singer 第 1 位必须是归属成员 {target!r}（当前为 {singers[0]!r}）。"
+                    f"若首唱/归属成员要改，请新建到 members/{singers[0]}/songs/ 下并删除旧目录"
+                )
+            known = self.known_member_names()
+            for name in singers:
+                if name in owner_ok:
+                    continue
+                if name not in known:
+                    warnings.append(
+                        f"合唱 / 客串歌手 {name!r} 还不是已登记的成员目录，"
+                        f"请先在 members/{name}/ 下创建成员"
+                    )
 
         rd = str(data.get("releaseDate", "")).strip()
         if not rd:
@@ -760,6 +969,10 @@ class ManagerApp(tk.Tk):
         except ValueError as e:
             messagebox.showerror("字段错误", str(e))
             return
+
+        # singer 统一收口：单人写字符串，多人写数组，保证写盘格式稳定
+        if self.mode == "song" and "singer" in data:
+            data["singer"] = singers_to_field(data.get("singer"))
 
         if self.mode == "song":
             if not self.current_song_dir:
@@ -850,14 +1063,21 @@ class ManagerApp(tk.Tk):
 
     # ---------------- 新建与删除 ----------------
 
-    def write_song_skeleton(self, member: str, dirname: str, title: str) -> Path:
-        """生成曲目骨架：Contents.json + 与 tools/new_song.py 一致的 Lyrics.txt 占位模板。"""
+    def write_song_skeleton(
+        self, member: str, dirname: str, title: str, guests=None
+    ) -> Path:
+        """生成曲目骨架：Contents.json + 与 tools/new_song.py 一致的 Lyrics.txt 占位模板。
+
+        member 是归属成员（决定目录位置，也是 singer 的第 1 位）；
+        guests 是合唱 / 客串成员，按选择顺序追加到 singer 数组。
+        """
+        singers = [member] + [g for g in split_singers(guests) if g != member]
         song_dir = self.members_root() / member / "songs" / dirname
         song_dir.mkdir(parents=True)
 
         tpl = json.loads(json.dumps(DEFAULT_SONG_TEMPLATE, ensure_ascii=False))
         tpl["id"] = f"{member}/{dirname}"
-        tpl["singer"] = member
+        tpl["singer"] = singers_to_field(singers)
         tpl["title"] = title
         tpl["lyricsType"] = "external"
         (song_dir / "Contents.json").write_text(
@@ -867,7 +1087,7 @@ class ManagerApp(tk.Tk):
         )
         # 换行固定 LF（Lyrics.txt 规范要求）
         (song_dir / "Lyrics.txt").write_text(
-            build_lyrics_placeholder(self.repo_root, title, member),
+            build_lyrics_placeholder(self.repo_root, title, singers),
             encoding="utf-8",
             newline="\n",
         )
@@ -884,7 +1104,7 @@ class ManagerApp(tk.Tk):
         if not dlg.result:
             return
 
-        member, dirname, title = dlg.result
+        member, dirname, title, guests = dlg.result
         member_dir = self.members_root() / member
         if not member_dir.is_dir():
             messagebox.showerror("新建曲目", f"成员目录不存在: {member}")
@@ -896,14 +1116,17 @@ class ManagerApp(tk.Tk):
             return
 
         try:
-            self.write_song_skeleton(member, dirname, title or dirname)
+            self.write_song_skeleton(member, dirname, title or dirname, guests)
         except Exception as e:
             messagebox.showerror("新建失败", str(e))
             return
 
         self.refresh_list()
         self.select_node("song", song_dir)
-        self.status.set(f"已新建曲目: {member}/{dirname}（Lyrics.txt 已生成占位模板）")
+        singers = join_singers([member] + guests)
+        self.status.set(
+            f"已新建曲目: {member}/{dirname}（演唱: {singers}，Lyrics.txt 已生成占位模板）"
+        )
 
     def new_member(self):
         dlg = NewMemberDialog(self)
