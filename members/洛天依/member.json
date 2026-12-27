@@ -2,8 +2,10 @@
   "id": "洛天依",
   "name": "洛天依",
   "nameEn": "Luo Tianyi",
-  "aliases": ["天依"],
-  "engine": "VOCALOID 3/4",
+  "aliases": [
+    "天依"
+  ],
+  "engine": "VOCALOID 3/4/5, ACE AI, X Studio",
   "language": "zh-CN",
   "debut": "2012-07-12",
   "links": {
