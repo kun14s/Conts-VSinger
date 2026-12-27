@@ -8,6 +8,7 @@ Conts-VSinger GUI 曲目/成员管理器
 """
 
 import argparse
+import importlib.util
 import json
 import re
 import shutil
@@ -36,7 +37,6 @@ DEFAULT_SONG_TEMPLATE = {
     },
     "tags": [],
     "language": "zh-CN",
-    "duration": "",
     "links": {},
     "lyricsFile": "Lyrics.txt",
     "lyricsType": "external",
@@ -63,6 +63,44 @@ SONG_ENUMS = {
 
 ID_PATTERN = re.compile(r"^[\u4e00-\u9fffA-Za-z0-9]+$")
 DATE_PATTERN = re.compile(r"^[0-9]{4}-[0-9]{2}-[0-9]{2}$")
+
+# 兜底模板：仅当拿不到 tools/new_song.py 的 lyrics_placeholder 时使用，
+# 内容必须与 tools/new_song.py 中的标准模板逐字一致。
+FALLBACK_LYRICS_PLACEHOLDER = (
+    "[ti:{title}]\n"
+    "[ar:{member}]\n"
+    "[lyrics:external]\n\n"
+    "本曲歌词未获收录授权，请前往原始发布页查看：\n"
+    "（待填写来源链接）\n"
+)
+
+
+def load_new_song_module(repo_root: Path):
+    """按文件路径加载 tools/new_song.py（不是包，用 importlib 直接取）。"""
+    path = Path(repo_root) / "tools" / "new_song.py"
+    if not path.is_file():
+        return None
+    try:
+        spec = importlib.util.spec_from_file_location("conts_vsinger_new_song", path)
+        if spec is None or spec.loader is None:
+            return None
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        return module
+    except Exception:
+        return None
+
+
+def build_lyrics_placeholder(repo_root: Path, title: str, member: str) -> str:
+    """新建曲目时的 external 占位 Lyrics.txt：复用 tools/new_song.py 的标准模板。"""
+    module = load_new_song_module(repo_root)
+    builder = getattr(module, "lyrics_placeholder", None)
+    if callable(builder):
+        try:
+            return builder(title, member)
+        except Exception:
+            pass
+    return FALLBACK_LYRICS_PLACEHOLDER.format(title=title, member=member)
 
 
 def safe_name(name: str) -> str:
@@ -802,6 +840,28 @@ class ManagerApp(tk.Tk):
 
     # ---------------- 新建与删除 ----------------
 
+    def write_song_skeleton(self, member: str, dirname: str, title: str) -> Path:
+        """生成曲目骨架：Contents.json + 与 tools/new_song.py 一致的 Lyrics.txt 占位模板。"""
+        song_dir = self.members_root() / member / "songs" / dirname
+        song_dir.mkdir(parents=True)
+
+        tpl = json.loads(json.dumps(DEFAULT_SONG_TEMPLATE, ensure_ascii=False))
+        tpl["id"] = f"{member}/{dirname}"
+        tpl["singer"] = member
+        tpl["title"] = title
+        tpl["lyricsType"] = "external"
+        (song_dir / "Contents.json").write_text(
+            json.dumps(tpl, ensure_ascii=False, indent=2) + "\n",
+            encoding="utf-8",
+        )
+        # 换行固定 LF（Lyrics.txt 规范要求）
+        (song_dir / "Lyrics.txt").write_text(
+            build_lyrics_placeholder(self.repo_root, title, member),
+            encoding="utf-8",
+            newline="\n",
+        )
+        return song_dir
+
     def new_song(self):
         members = self.existing_members()
         if not members:
@@ -825,23 +885,14 @@ class ManagerApp(tk.Tk):
             return
 
         try:
-            song_dir.mkdir(parents=True)
-            tpl = json.loads(json.dumps(DEFAULT_SONG_TEMPLATE, ensure_ascii=False))
-            tpl["id"] = f"{member}/{dirname}"
-            tpl["singer"] = member
-            tpl["title"] = title or dirname
-            tpl["lyricsType"] = "external"
-            (song_dir / "Contents.json").write_text(
-                json.dumps(tpl, ensure_ascii=False, indent=2) + "\n",
-                encoding="utf-8",
-            )
+            self.write_song_skeleton(member, dirname, title or dirname)
         except Exception as e:
             messagebox.showerror("新建失败", str(e))
             return
 
         self.refresh_list()
         self.select_node("song", song_dir)
-        self.status.set(f"已新建曲目: {member}/{dirname}")
+        self.status.set(f"已新建曲目: {member}/{dirname}（Lyrics.txt 已生成占位模板）")
 
     def new_member(self):
         dlg = NewMemberDialog(self)

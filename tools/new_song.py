@@ -69,6 +69,21 @@ def write_if_absent(path: Path, content: str, dry_run: bool):
     print(f"  写入: {path.relative_to(ROOT)}")
 
 
+def lyrics_placeholder(title: str, member: str) -> str:
+    """external 占位 Lyrics.txt 的标准模板。
+
+    songs.py（GUI）新建曲目时也复用本函数，保证命令行与 GUI 两条入口
+    写出的模板完全一致，改动只需改这一处。
+    """
+    return (
+        f"[ti:{title}]\n"
+        f"[ar:{member}]\n"
+        "[lyrics:external]\n\n"
+        "本曲歌词未获收录授权，请前往原始发布页查看：\n"
+        "（待填写来源链接）\n"
+    )
+
+
 def folder_of(name: str, kind: str) -> str:
     folder = to_folder_name(name)
     if folder != name:
@@ -170,13 +185,7 @@ def main():
         args.dry_run,
     )
 
-    placeholder = (
-        f"[ti:{args.title}]\n"
-        f"[ar:{args.member}]\n"
-        "[lyrics:external]\n\n"
-        "本曲歌词未获收录授权，请前往原始发布页查看：\n"
-        "（待填写来源链接）\n"
-    )
+    placeholder = lyrics_placeholder(args.title, args.member)
     write_if_absent(song_dir / "Lyrics.txt", placeholder, args.dry_run)
 
     print("\n注意：脚手架产出默认是不合格状态，validate.py 会报错，直到你补齐：")
