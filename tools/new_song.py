@@ -39,6 +39,9 @@ MEMBERS_DIR = ROOT / "members"
 # 目录名允许的字符：中文 + A-Z a-z 0-9
 ALLOWED_CHARS = re.compile(r"[\u4e00-\u9fffA-Za-z0-9]")
 
+# duration 格式：m:ss 或 h:mm:ss，与 schema/song.schema.json 的 pattern 一致
+DURATION_RE = re.compile(r"^[0-9]{1,2}:[0-9]{2}(:[0-9]{2})?$")
+
 MEMBER_ENGINE = {
     "洛天依": "VOCALOID 3/4",
     "言和": "VOCALOID 3/4",
@@ -159,8 +162,18 @@ def main():
     )
     parser.add_argument("--bv", default="", help="B站 BV 号")
     parser.add_argument("--date", default="", help="发布日期 YYYY-MM-DD")
+    parser.add_argument(
+        "--duration", default="", help="曲目时长 m:ss 或 h:mm:ss（如 3:20）；不填则留空串"
+    )
     parser.add_argument("--dry-run", action="store_true", help="只打印不写文件")
     args = parser.parse_args()
+
+    if args.duration.strip() and not DURATION_RE.match(args.duration.strip()):
+        print(
+            f"错误：--duration {args.duration!r} 格式应为 m:ss 或 h:mm:ss（如 3:20）",
+            file=sys.stderr,
+        )
+        sys.exit(1)
 
     if not args.member:
         parser.print_help()
@@ -212,6 +225,9 @@ def main():
         },
         "tags": [],
         "language": "zh-CN",
+        # 保留该键（默认空串），新建后表单里直接能看到「时长」输入框；
+        # 空串不算填过，validate.py 仍会警告要求补真实时长
+        "duration": args.duration.strip(),
         "links": {"bilibili": args.bv} if args.bv else {},
         "lyricsFile": "Lyrics.txt",
         "lyricsType": "external",
@@ -229,11 +245,12 @@ def main():
     placeholder = lyrics_placeholder(args.title, singer_field)
     write_if_absent(song_dir / "Lyrics.txt", placeholder, args.dry_run)
 
+    duration_now = args.duration.strip() or "空串（待填）"
     print("\n注意：脚手架产出默认是不合格状态，validate.py 会报错，直到你补齐：")
     print("  - releaseDate（真实发布日期）")
     print("  - producers.lyricist / composer（作词、作曲）")
     print("  - source（信息来源链接）")
-    print("  - duration（曲目时长，m:ss 或 h:mm:ss，如 3:56；模板不含此键，需手工补）")
+    print(f"  - duration（曲目时长，m:ss 或 h:mm:ss，如 3:20；键已生成，当前 {duration_now}）")
     print("  - Lyrics.txt 里的“待填写来源链接”替换为真实链接")
     if guests:
         print("  - 客串成员的 member.json 若 engine 为空，请补上声库引擎")

@@ -18,6 +18,16 @@ Conts-VSinger GUI 曲目/成员管理器
       - 左侧树里，合唱曲目在归属成员下标注「（+乐正绫）」，
         同时在客串成员的「参演 · 合唱 / 客串」分组里出现一次；
       - 保存时校验第 1 位歌手必须等于曲目所在成员目录名（改归属成员需另建目录）。
+
+producers（制作人员）：
+    元数据表单里不再是一个 JSON 大框，而是每个子字段一行「英文键 / 中文名」+ 独立文本框：
+    lyricist / 作词、composer / 作曲、arranger / 编曲、tuner / 调教、
+    mixer / 混音、illustrator / 曲绘、pv / PV 制作；框内一行一位作者，可留空。
+
+字段标签：
+    元数据表单所有字段统一写成「英文键 / 中文名」（如 releaseDate / 发布日期、
+    lyricsType / 歌词收录），中文名来自 SONG_FIELD_LABELS / MEMBER_FIELD_LABELS；
+    映射表里没有的键只显示英文键，不会因为缺中文名而隐藏字段。
 """
 
 import argparse
@@ -50,6 +60,10 @@ DEFAULT_SONG_TEMPLATE = {
     },
     "tags": [],
     "language": "zh-CN",
+    # duration 与 schema 顺序一致，放在 language 之后。
+    # 默认留空串（不是省略键）：这样元数据表单里一定会出现「时长」输入框，
+    # 也不会再出现「新建的曲目根本没有这个键、表单无从填写」的情况。
+    "duration": "",
     "links": {},
     "lyricsFile": "Lyrics.txt",
     "lyricsType": "external",
@@ -74,10 +88,64 @@ SONG_ENUMS = {
     "copyright": ["all-rights-reserved", "cc-by", "public-domain", "authorized"],
 }
 
+# producers 子字段：英文键 → 中文名。字典顺序即表单里的展示顺序（与 schema 一致）。
+# 元数据表单里 producers 不再是一个 JSON 大框，而是每个子字段一个文本框，
+# 标签写成「英文键 / 中文名」，如 tuner / 调教。
+PRODUCER_LABELS = {
+    "lyricist": "作词",
+    "composer": "作曲",
+    "arranger": "编曲",
+    "tuner": "调教",
+    "mixer": "混音",
+    "illustrator": "曲绘",
+    "pv": "PV 制作",
+}
+
+# 元数据表单里所有字段标签统一写成「英文键 / 中文名」，如 tuner / 调教。
+# 曲目与成员分开维护：language、name 这类键在两边含义不同（歌词语言 vs 主语言）。
+SONG_FIELD_LABELS = {
+    "schemaVersion": "架构版本",
+    "id": "标识",
+    "title": "标题",
+    "titleAlt": "别名",
+    "singer": "演唱",
+    "releaseDate": "发布日期",
+    "producers": "制作人员",
+    "tags": "标签",
+    "language": "语言",
+    "duration": "时长",
+    "links": "链接",
+    "lyricsFile": "歌词文件名",
+    "lyricsType": "歌词收录",
+    "copyright": "版权",
+    "source": "信息来源",
+    "notes": "备注",
+}
+
+MEMBER_FIELD_LABELS = {
+    "id": "标识",
+    "name": "中文名",
+    "nameEn": "英文名",
+    "aliases": "别名",
+    "engine": "声库引擎",
+    "language": "主语言",
+    "debut": "出道日期",
+    "links": "链接",
+}
+
+# 标签列宽度（字符单位）：外层要放得下「schemaVersion / 架构版本」，producers 内层放得下「illustrator / 曲绘」
+FIELD_LABEL_WIDTH = 26
+PRODUCER_LABEL_WIDTH = 20
+
 ID_PATTERN = re.compile(r"^[\u4e00-\u9fffA-Za-z0-9]+$")
 DATE_PATTERN = re.compile(r"^[0-9]{4}-[0-9]{2}-[0-9]{2}$")
 # duration：m:ss 或 h:mm:ss，与 schema/song.schema.json 的 pattern 一致
 DURATION_PATTERN = re.compile(r"^[0-9]{1,2}:[0-9]{2}(:[0-9]{2})?$")
+
+# 历史曲目的 Contents.json 可能整键缺失（老模板不写 duration）。
+# 这些键即使 JSON 里没有，也要在元数据表单里补一个空输入框，
+# 否则「文件缺键 → 表单没有输入框 → 只能改原始 JSON」，缺失会被一路继承下去。
+AUTO_FILL_KEYS = ("duration",)
 
 # 歌手名之间的分隔符：顿号为主，兼容逗号、斜杠、& 等顺手写法
 SINGER_SPLIT_PATTERN = re.compile(r"[、,，/&＋+]")
@@ -245,9 +313,18 @@ class Field:
         self.var = None
         self.widget = None
 
+        # producers 走专用编辑器：每个子字段一行「英文键 / 中文名」+ 独立文本框
+        if key == "producers" and not self.choices and isinstance(value, dict):
+            self.kind = "producers"
+            self.sub_fields = {}
+            self._build_producers(parent, value, self._cn_label())
+            return
+
         row = ttk.Frame(parent)
         row.pack(fill=tk.X, pady=2)
-        ttk.Label(row, text=key, width=18, anchor="w").pack(side=tk.LEFT, anchor="n")
+        ttk.Label(
+            row, text=self._label_text(), width=FIELD_LABEL_WIDTH, anchor="w"
+        ).pack(side=tk.LEFT, anchor="n")
         body = ttk.Frame(row)
         body.pack(side=tk.LEFT, fill=tk.X, expand=True)
 
@@ -316,7 +393,62 @@ class Field:
             return "multiline"
         return "entry"
 
+    def _cn_label(self):
+        """字段的中文名；未知键返回空串。"""
+        return self.info.get("label") or ""
+
+    def _label_text(self):
+        """标签文案：有中文名就写「英文键 / 中文名」，否则退回英文键本身。"""
+        cn = self._cn_label()
+        return f"{self.key} / {cn}" if cn else self.key
+
+    def _build_producers(self, parent, value, cn_label=""):
+        """producers → 每个子字段一行：`英文键 / 中文名` + 独立文本框（一行一位作者）。"""
+        section = ttk.Frame(parent)
+        section.pack(fill=tk.X, pady=(6, 2))
+
+        ttk.Label(
+            section, text=f"producers / {cn_label}" if cn_label else "producers / 制作人员"
+        ).pack(anchor="w")
+
+        # 已知子字段按 PRODUCER_LABELS 顺序排；数据里多出来的键也照样列出来，避免丢字段
+        keys = list(PRODUCER_LABELS)
+        for extra in value:
+            if extra not in keys:
+                keys.append(extra)
+
+        self.sub_fields = {}
+        for k in keys:
+            items = value.get(k)
+            if not isinstance(items, list):
+                items = [] if items in (None, "") else [str(items)]
+
+            row = ttk.Frame(section)
+            row.pack(fill=tk.X, pady=1, padx=(10, 0))
+            ttk.Label(
+                row,
+                text=f"{k} / {PRODUCER_LABELS.get(k, k)}",
+                width=PRODUCER_LABEL_WIDTH,
+                anchor="w",
+            ).pack(side=tk.LEFT, anchor="n")
+
+            widget = tk.Text(row, height=2, wrap="none")
+            widget.pack(side=tk.LEFT, fill=tk.X, expand=True)
+            widget.insert("1.0", dump_list(items))
+            self.sub_fields[k] = widget
+
+        ttk.Label(
+            section,
+            text="一行一位，可留空；lyricist（作词）与 composer（作曲）至少要各有一位。",
+            foreground="#666",
+        ).pack(anchor="w", padx=(10, 0), pady=(2, 0))
+
     def get(self):
+        if self.kind == "producers":
+            return {
+                k: parse_list(w.get("1.0", "end-1c"))
+                for k, w in self.sub_fields.items()
+            }
         if self.kind == "singers":
             return singers_to_field(
                 split_singers(self.widget.get("1.0", "end-1c").splitlines())
@@ -397,8 +529,15 @@ class NewSongDialog(tk.Toplevel):
         self.title_var = tk.StringVar()
         ttk.Entry(frm, textvariable=self.title_var, width=32).grid(row=4, column=1, pady=4)
 
+        ttk.Label(frm, text="时长(可选):").grid(row=5, column=0, sticky="w", pady=4)
+        self.duration_var = tk.StringVar()
+        ttk.Entry(frm, textvariable=self.duration_var, width=32).grid(row=5, column=1, pady=4)
+        ttk.Label(frm, text="m:ss 或 h:mm:ss，如 3:20", foreground="#666").grid(
+            row=6, column=1, sticky="w"
+        )
+
         btns = ttk.Frame(frm)
-        btns.grid(row=5, column=0, columnspan=2, pady=(10, 0))
+        btns.grid(row=7, column=0, columnspan=2, pady=(10, 0))
         ttk.Button(btns, text="确定", command=self.ok).pack(side=tk.LEFT, padx=4)
         ttk.Button(btns, text="取消", command=self.cancel).pack(side=tk.LEFT, padx=4)
 
@@ -417,6 +556,7 @@ class NewSongDialog(tk.Toplevel):
         member = self.member_var.get().strip()
         dirname = self.dir_var.get().strip()
         title = self.title_var.get().strip()
+        duration = self.duration_var.get().strip()
         guests = [self.guest_list.get(i) for i in self.guest_list.curselection()]
         guests = [g for g in guests if g != member]
         if not member or not dirname:
@@ -429,7 +569,14 @@ class NewSongDialog(tk.Toplevel):
                 parent=self,
             )
             return
-        self.result = (member, dirname, title, guests)
+        if duration and not DURATION_PATTERN.match(duration):
+            messagebox.showerror(
+                "新建曲目",
+                "时长格式应为 m:ss 或 h:mm:ss，如 3:20、1:02:33。",
+                parent=self,
+            )
+            return
+        self.result = (member, dirname, title, guests, duration)
         self.destroy()
 
     def cancel(self):
@@ -782,14 +929,27 @@ class ManagerApp(tk.Tk):
             w.destroy()
         self.fields = []
 
-    def render_meta(self, data, schema_fields):
+    def render_meta(self, data, schema_fields, labels=None):
         self.clear_fields()
         if not isinstance(data, dict):
             ttk.Label(self.meta_inner, text="JSON 顶层不是对象").pack(padx=8, pady=8)
             return
+
+        def info_of(key):
+            info = dict(schema_fields.get(key) or {})
+            if labels and key in labels:
+                info["label"] = labels[key]
+            return info
+
         for key, value in data.items():
-            info = schema_fields.get(key)
-            self.fields.append(Field(self.meta_inner, key, value, info))
+            self.fields.append(Field(self.meta_inner, key, value, info_of(key)))
+        # 文件名里没有、但表单必须给出的键：只补 AUTO_FILL_KEYS。
+        # 其余可选键仍按「缺省即默认」处理，避免自动塞入空串去撞 schema 的 pattern
+        # （如 member.json 的 debut、曲目的 releaseDate 都有自己的格式要求）。
+        for key in AUTO_FILL_KEYS:
+            if key in data or key not in schema_fields:
+                continue
+            self.fields.append(Field(self.meta_inner, key, "", info_of(key)))
 
     def load_song(self, song_dir: Path):
         contents = song_dir / "Contents.json"
@@ -804,7 +964,7 @@ class ManagerApp(tk.Tk):
         self.current_member_dir = None
 
         self.notebook.tab(self.lyrics_tab, state="normal")
-        self.render_meta(data, self.song_schema)
+        self.render_meta(data, self.song_schema, SONG_FIELD_LABELS)
 
         lyrics_path = song_dir / "Lyrics.txt"
         self.lyrics_text.config(state="normal")
@@ -854,7 +1014,7 @@ class ManagerApp(tk.Tk):
         self.lyrics_text.delete("1.0", "end")
         self.lyrics_text.config(state="disabled")
 
-        self.render_meta(data, self.member_schema)
+        self.render_meta(data, self.member_schema, MEMBER_FIELD_LABELS)
         self.raw_text.delete("1.0", "end")
         self.raw_text.insert("1.0", json.dumps(data, ensure_ascii=False, indent=2))
         self.status.set(f"成员: {member_dir.name}")
@@ -1060,10 +1220,10 @@ class ManagerApp(tk.Tk):
             return
 
         if self.mode == "member":
-            self.render_meta(data, self.member_schema)
+            self.render_meta(data, self.member_schema, MEMBER_FIELD_LABELS)
             self.status.set("已从原始 JSON 更新成员表单（尚未保存）")
         elif self.mode == "song":
-            self.render_meta(data, self.song_schema)
+            self.render_meta(data, self.song_schema, SONG_FIELD_LABELS)
             lt = str(data.get("lyricsType", "") or "").strip()
             if not lt:
                 self.status.set("⚠ lyricsType 为空，请填写后再保存")
@@ -1073,12 +1233,13 @@ class ManagerApp(tk.Tk):
     # ---------------- 新建与删除 ----------------
 
     def write_song_skeleton(
-        self, member: str, dirname: str, title: str, guests=None
+        self, member: str, dirname: str, title: str, guests=None, duration: str = ""
     ) -> Path:
         """生成曲目骨架：Contents.json + 与 tools/new_song.py 一致的 Lyrics.txt 占位模板。
 
         member 是归属成员（决定目录位置，也是 singer 的第 1 位）；
-        guests 是合唱 / 客串成员，按选择顺序追加到 singer 数组。
+        guests 是合唱 / 客串成员，按选择顺序追加到 singer 数组；
+        duration 为空时写入空串（保留键，便于之后在表单里直接填）。
         """
         singers = [member] + [g for g in split_singers(guests) if g != member]
         song_dir = self.members_root() / member / "songs" / dirname
@@ -1089,6 +1250,7 @@ class ManagerApp(tk.Tk):
         tpl["singer"] = singers_to_field(singers)
         tpl["title"] = title
         tpl["lyricsType"] = "external"
+        tpl["duration"] = duration.strip()
         (song_dir / "Contents.json").write_text(
             json.dumps(tpl, ensure_ascii=False, indent=2) + "\n",
             encoding="utf-8",
@@ -1113,7 +1275,7 @@ class ManagerApp(tk.Tk):
         if not dlg.result:
             return
 
-        member, dirname, title, guests = dlg.result
+        member, dirname, title, guests, duration = dlg.result
         member_dir = self.members_root() / member
         if not member_dir.is_dir():
             messagebox.showerror("新建曲目", f"成员目录不存在: {member}")
@@ -1125,7 +1287,7 @@ class ManagerApp(tk.Tk):
             return
 
         try:
-            self.write_song_skeleton(member, dirname, title or dirname, guests)
+            self.write_song_skeleton(member, dirname, title or dirname, guests, duration)
         except Exception as e:
             messagebox.showerror("新建失败", str(e))
             return
@@ -1133,8 +1295,9 @@ class ManagerApp(tk.Tk):
         self.refresh_list()
         self.select_node("song", song_dir)
         singers = join_singers([member] + guests)
+        note = f"，时长 {duration}" if duration else "，时长未填"
         self.status.set(
-            f"已新建曲目: {member}/{dirname}（演唱: {singers}，Lyrics.txt 已生成占位模板）"
+            f"已新建曲目: {member}/{dirname}（演唱: {singers}{note}，Lyrics.txt 已生成占位模板）"
         )
 
     def new_member(self):

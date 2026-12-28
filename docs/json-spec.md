@@ -55,7 +55,7 @@
 | titleAlt | string[] | [] | 别名、译名、罗马音 |
 | tags | string[] | [] | 如 原创、翻唱、电子 |
 | language | string | zh-CN | 歌词语言，BCP 47 |
-| duration | string | - | m:ss 或 h:mm:ss |
+| duration | string | "" | 时长 m:ss 或 h:mm:ss。脚手架 / GUI 都会生成这个键但默认留空，必须填真实时长；留空或缺失时 `validate.py` 给警告 |
 | links | object | {} | bilibili(BV号)、youtube、netease |
 | lyricsFile | string | `Lyrics.txt` | 歌词文件名 |
 | notes | string | "" | 补充说明 |
@@ -133,6 +133,7 @@ CI：`.github/workflows/validate.yml`
 5. 占位/空值拦截（`source` 为空、`releaseDate` 为 `1970-01-01`、`lyricist`/`composer` 为空、`Lyrics.txt` 残留“待填写”）
 6. `Lyrics.txt` 与 lyricsType 一致性
 7. singer 校验（字符串或数组；数组第 1 位须为归属成员，详见下）
+8. duration 校验（缺失或留空 → 警告；格式不符 → 错误）
 
 > singer 专项：
 > - 数组第 1 位不是归属成员 → 错误

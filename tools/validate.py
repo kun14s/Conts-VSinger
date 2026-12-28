@@ -11,7 +11,8 @@ Conts-VSinger 数据校验脚本
   6. Lyrics.txt 存在性与 lyricsType 一致性
   7. singer 校验：字符串或字符串数组；数组第 1 位必须是归属成员（= 曲目所在成员），
      其余为合唱 / 客串，重复成员报错，未登记的成员给警告
-  8. duration：schema 里是可选项，缺失只给警告（不阻塞），有值则由 schema 校验格式
+  8. duration：schema 里是可选项，缺失（含留空串）只给警告（不阻塞），
+     有值则由 schema 校验格式。新建脚手架会写出空串占位，等同「未填」。
 
 用法：
   python tools/validate.py            # 校验全仓库，警告不阻塞
@@ -185,6 +186,23 @@ def check_placeholder_fields(data, path):
             report.err(f"{rel(path)}: producers.{key}（{label}）为空，至少填一位作者")
 
 
+def schema_view(data):
+    """送进 JSON Schema 之前的视图：把「留空的 duration」当成「没有 duration」。
+
+    脚手架和 GUI 现在都会写出 "duration": ""（保留键，表单才有输入框），
+    但空串不满足 schema 的 pattern。若直接送校验，新曲目会同时收到
+    「格式不符」和「缺 duration」两条提示，反而说不清要先做哪一步。
+    这里只摘掉空的 duration，格式错误仍由 schema 负责，缺失由 check_duration 负责。
+    """
+    if not isinstance(data, dict):
+        return data
+    value = data.get("duration")
+    if isinstance(value, str) and not value.strip():
+        data = dict(data)
+        data.pop("duration")
+    return data
+
+
 def check_duration(data, path):
     """duration 一致性检查。
 
@@ -307,7 +325,7 @@ def main():
             if sdata is None:
                 continue
 
-            validate_against(song_validator, sdata, contents, "song")
+            validate_against(song_validator, schema_view(sdata), contents, "song")
             check_placeholder_fields(sdata, contents)
             check_duration(sdata, contents)
 

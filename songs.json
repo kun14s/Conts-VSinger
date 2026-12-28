@@ -1,6 +1,6 @@
 {
   "generatedBy": "tools/build_index.py",
-  "count": 4,
+  "count": 5,
   "songs": [
     {
       "id": "洛天依/66CCFF",
@@ -89,6 +89,53 @@
       "copyright": "all-rights-reserved",
       "path": "members/乐正绫/songs/世末歌者",
       "duration": "6:03"
+    },
+    {
+      "id": "洛天依/得过且过的勇者",
+      "title": "得过且过的勇者",
+      "titleAlt": [],
+      "singer": [
+        "洛天依",
+        "言和"
+      ],
+      "singers": [
+        "洛天依",
+        "言和"
+      ],
+      "releaseDate": "2019-03-22",
+      "producers": {
+        "lyricist": [
+          "ilem"
+        ],
+        "composer": [
+          "ilem"
+        ],
+        "arranger": [
+          "ilem"
+        ],
+        "tuner": [
+          "ilem"
+        ],
+        "mixer": [
+          "ilem"
+        ],
+        "illustrator": [
+          "ilem"
+        ],
+        "pv": [
+          "ilem"
+        ]
+      },
+      "tags": [
+        "原创"
+      ],
+      "links": {
+        "bilibili": "BV1Zb411j7vb"
+      },
+      "lyricsType": "external",
+      "copyright": "all-rights-reserved",
+      "path": "members/洛天依/songs/得过且过的勇者",
+      "duration": "3:20"
     },
     {
       "id": "乐正绫/直到最后一天",

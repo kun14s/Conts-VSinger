@@ -54,6 +54,8 @@ GUI 支持：
 - 新建/编辑成员，直接维护 `members/<成员>/member.json`
 - 新建/编辑/删除曲目，维护 `Contents.json` 与 `Lyrics.txt`
 - **多歌手（合唱 / 客串）**：元数据表单里 `singer` 是「一行一位歌手」的文本框，可随时增删歌手；新建曲目对话框先选归属成员（主唱），再在「合唱 / 客串成员」框里按住 Ctrl 多选
+- **制作人员**：`producers` 不再是一个 JSON 大框，而是拆成每个子字段一个文本框，标签写成「英文键 / 中文名」——`lyricist / 作词`、`composer / 作曲`、`arranger / 编曲`、`tuner / 调教`、`mixer / 混音`、`illustrator / 曲绘`、`pv / PV 制作`，框内一行一位
+- **字段标签**：元数据页所有字段都用「英文键 / 中文名」标注，如 `releaseDate / 发布日期`、`lyricsType / 歌词收录`、`source / 信息来源`；成员页同理（`engine / 声库引擎`、`debut / 出道日期`）
 - 左侧树把合唱曲目挂在归属成员下并标注「（+乐正绫）」，同时在客串成员的「参演 · 合唱 / 客串」分组里再列一次，搜索框也能按歌手名搜
 - 保存前检查 `lyricsType`、`copyright`、`id` 与目录一致性、`releaseDate`、`producers` 等字段；`singer` 第 1 位必须与曲目所在的成员目录一致
 - 顶部“校验”按钮调用 `tools/validate.py`
@@ -76,6 +78,9 @@ python tools/new_song.py "乐正绫" "直到最后一天"
 
 # 合唱 / 客串：第一个参数是归属成员（主唱），--singer 追加其他歌手，可重复
 python tools/new_song.py "洛天依" "某首合唱曲" --singer "乐正绫" --singer "言和"
+
+# 顺手带上时长（m:ss 或 h:mm:ss）；不填则 Contents.json 里留空串，validate.py 会提醒补
+python tools/new_song.py "乐正绫" "直到最后一天" --duration 3:20
 ```
 
 - 填写 `members/乐正绫/songs/直到最后一天/Contents.json`
@@ -106,6 +111,7 @@ python tools/build_index.py --check
 | title / titleAlt | 歌名 / 别名、译名、罗马音 |
 | singer | 演唱的 VSinger 成员：单人是字符串 `"洛天依"`，合唱 / 客串是数组 `["洛天依", "乐正绫"]`，**数组第 1 位是归属成员** |
 | releaseDate | YYYY-MM-DD |
+| duration | 曲目时长 m:ss 或 h:mm:ss，如 `3:20`；新建时默认留空，需填真实时长 |
 | producers | 作词、作曲、编曲、调教、混音、曲绘、PV（均为数组） |
 | tags | 如 原创、翻唱、电子 |
 | links | bilibili(BV号)、youtube、netease 等平台 ID |
