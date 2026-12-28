@@ -7,13 +7,13 @@ Conts-VSinger GUI 曲目/成员管理器
     python songs.py --repo /path/to/Conts-VSinger
 
 多歌手（合唱 / 客串）：
-    曲目的演唱者由 Contents.json 的 singer 字段表达：
-      - 单人：字符串             "singer": "洛天依"
-      - 多人：字符串数组         "singer": ["洛天依", "乐正绫"]
+    曲目的演唱者由 Contents.json 的 singers 数组表达，恒为数组，单人也不例外：
+      "singers": ["洛天依"]
+      "singers": ["洛天依", "乐正绫"]
     数组第 1 位是「归属成员」，决定曲目目录放在 members/<归属成员>/songs/ 下；
     其余为合唱 / 客串，顺序即演唱顺序。
     GUI 中的对应操作：
-      - 元数据表单里 singer 是「一行一位歌手」的文本框，可直接增删歌手；
+      - 元数据表单里 singers 是「一行一位歌手」的文本框，可直接增删歌手；
       - 新建曲目对话框先选归属成员（主唱），再在「合唱 / 客串成员」框里 Ctrl 多选；
       - 左侧树里，合唱曲目在归属成员下标注「（+乐正绫）」，
         同时在客串成员的「参演 · 合唱 / 客串」分组里出现一次；
@@ -47,7 +47,7 @@ DEFAULT_SONG_TEMPLATE = {
     "id": "",
     "title": "",
     "titleAlt": [],
-    "singer": "",
+    "singers": [],
     "releaseDate": "",
     "producers": {
         "lyricist": [],
@@ -108,7 +108,7 @@ SONG_FIELD_LABELS = {
     "id": "标识",
     "title": "标题",
     "titleAlt": "别名",
-    "singer": "演唱",
+    "singers": "演唱",
     "releaseDate": "发布日期",
     "producers": "制作人员",
     "tags": "标签",
@@ -188,13 +188,8 @@ def join_singers(singers) -> str:
 
 
 def singers_to_field(singers):
-    """歌手列表 → Contents.json 里 singer 的取值：单人写字符串，多人写数组。"""
-    names = split_singers(singers)
-    if not names:
-        return ""
-    if len(names) == 1:
-        return names[0]
-    return names
+    """歌手列表 → Contents.json 里 singers 的取值：恒为数组（空列表表示未填）。"""
+    return split_singers(singers)
 
 
 def load_new_song_module(repo_root: Path):
@@ -306,8 +301,8 @@ class Field:
         self.choices = self.info.get("enum") or SONG_ENUMS.get(key)
         self.kind = self._kind(value)
 
-        # singer 字段走专用编辑器：一行一位歌手，顺序有意义（第 1 位 = 归属成员）
-        if key == "singer" and not self.choices:
+        # singers 字段走专用编辑器：一行一位歌手，顺序有意义（第 1 位 = 归属成员）
+        if key == "singers" and not self.choices:
             self.kind = "singers"
 
         self.var = None
@@ -336,7 +331,7 @@ class Field:
                 body,
                 text=(
                     "一行一位歌手，顺序即演唱顺序。第 1 位是归属成员（必须等于曲目所在"
-                    "成员目录名），其后为合唱 / 客串；只有 1 位时自动写成字符串。"
+                    "成员目录名），其后为合唱 / 客串；无论几位都写成数组。"
                 ),
                 foreground="#666",
                 wraplength=560,
@@ -826,7 +821,7 @@ class ManagerApp(tk.Tk):
                 try:
                     data = json.loads((sd / "Contents.json").read_text(encoding="utf-8"))
                     title = str(data.get("title", "") or "")
-                    singers = split_singers(data.get("singer"))
+                    singers = split_singers(data.get("singers"))
                 except Exception:
                     pass
                 rows.append(
@@ -976,7 +971,7 @@ class ManagerApp(tk.Tk):
         self.raw_text.insert("1.0", json.dumps(data, ensure_ascii=False, indent=2))
 
         lt = str(data.get("lyricsType", "") or "").strip()
-        singers = split_singers(data.get("singer"))
+        singers = split_singers(data.get("singers"))
         singer_note = f" ｜ 演唱: {join_singers(singers)}" if singers else ""
         if not lt:
             self.status.set(
@@ -1053,14 +1048,14 @@ class ManagerApp(tk.Tk):
             except Exception:
                 pass
 
-        singers = split_singers(data.get("singer"))
+        singers = split_singers(data.get("singers"))
         if not singers:
-            errors.append("singer 不能为空，至少填写一位歌手（第 1 位是归属成员）")
+            errors.append("singers 不能为空，至少填写一位歌手（第 1 位是归属成员）")
         else:
             if singers[0] not in owner_ok:
                 target = next(iter(owner_ok - {owner}), owner)
                 errors.append(
-                    f"singer 第 1 位必须是归属成员 {target!r}（当前为 {singers[0]!r}）。"
+                    f"singers 第 1 位必须是归属成员 {target!r}（当前为 {singers[0]!r}）。"
                     f"若首唱/归属成员要改，请新建到 members/{singers[0]}/songs/ 下并删除旧目录"
                 )
             known = self.known_member_names()
@@ -1139,9 +1134,9 @@ class ManagerApp(tk.Tk):
             messagebox.showerror("字段错误", str(e))
             return
 
-        # singer 统一收口：单人写字符串，多人写数组，保证写盘格式稳定
-        if self.mode == "song" and "singer" in data:
-            data["singer"] = singers_to_field(data.get("singer"))
+        # singers 统一收口：恒写成数组，保证写盘格式稳定
+        if self.mode == "song" and "singers" in data:
+            data["singers"] = singers_to_field(data.get("singers"))
 
         if self.mode == "song":
             if not self.current_song_dir:
@@ -1237,8 +1232,8 @@ class ManagerApp(tk.Tk):
     ) -> Path:
         """生成曲目骨架：Contents.json + 与 tools/new_song.py 一致的 Lyrics.txt 占位模板。
 
-        member 是归属成员（决定目录位置，也是 singer 的第 1 位）；
-        guests 是合唱 / 客串成员，按选择顺序追加到 singer 数组；
+        member 是归属成员（决定目录位置，也是 singers 的第 1 位）；
+        guests 是合唱 / 客串成员，按选择顺序追加到 singers 数组；
         duration 为空时写入空串（保留键，便于之后在表单里直接填）。
         """
         singers = [member] + [g for g in split_singers(guests) if g != member]
@@ -1247,7 +1242,7 @@ class ManagerApp(tk.Tk):
 
         tpl = json.loads(json.dumps(DEFAULT_SONG_TEMPLATE, ensure_ascii=False))
         tpl["id"] = f"{member}/{dirname}"
-        tpl["singer"] = singers_to_field(singers)
+        tpl["singers"] = singers_to_field(singers)
         tpl["title"] = title
         tpl["lyricsType"] = "external"
         tpl["duration"] = duration.strip()

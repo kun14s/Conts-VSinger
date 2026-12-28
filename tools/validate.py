@@ -9,8 +9,8 @@ Conts-VSinger 数据校验脚本
   4. 全局 id 去重
   5. 占位/空值检查（source 为空、releaseDate=1970-01-01、作词作曲为空、Lyrics.txt 留“待填写”）
   6. Lyrics.txt 存在性与 lyricsType 一致性
-  7. singer 校验：字符串或字符串数组；数组第 1 位必须是归属成员（= 曲目所在成员），
-     其余为合唱 / 客串，重复成员报错，未登记的成员给警告
+  7. singers 校验：必须是字符串数组（单人也是长度为 1 的数组），第 1 位必须是归属成员
+     （= 曲目所在成员），其余为合唱 / 客串，重复成员报错，未登记的成员给警告
   8. duration：schema 里是可选项，缺失（含留空串）只给警告（不阻塞），
      有值则由 schema 校验格式。新建脚手架会写出空串占位，等同「未填」。
 
@@ -87,10 +87,8 @@ def rel(path):
 
 
 def singer_names(value):
-    """singer 字段 → 名字列表。字符串与字符串数组都接受，顺序原样保留。"""
-    if isinstance(value, str):
-        raw = [value]
-    elif isinstance(value, (list, tuple)):
+    """singers 字段 → 名字列表。字段本身必须是数组，这里只做去空与保序。"""
+    if isinstance(value, (list, tuple)):
         raw = [v for v in value if isinstance(v, str)]
     else:
         return []
@@ -344,25 +342,24 @@ def main():
                 seen_song_ids[sid] = rel(contents)
 
             mname = member_data.get("name")
-            raw_singer = sdata.get("singer")
-            singers = singer_names(raw_singer)
+            raw_singers = sdata.get("singers")
+            singers = singer_names(raw_singers)
 
-            if isinstance(raw_singer, list):
-                if len(raw_singer) == 1:
-                    report.warn(
-                        f"{rel(contents)}: singer 是只有 1 个元素的数组，"
-                        "单歌手请直接写字符串"
-                    )
-                if len(set(singers)) != len(singers):
-                    report.err(f"{rel(contents)}: singer 数组里有重复成员")
+            if not isinstance(raw_singers, list):
+                report.err(
+                    f"{rel(contents)}: singers 必须是数组（单人写 "
+                    '["成员名"]），不再接受单个字符串'
+                )
+            elif len(set(singers)) != len(singers):
+                report.err(f"{rel(contents)}: singers 数组里有重复成员")
 
             if not singers:
-                report.err(f"{rel(contents)}: singer 为空，至少填写一位歌手")
+                report.err(f"{rel(contents)}: singers 为空，至少填写一位歌手")
             else:
                 owner_ok = {x for x in (mname, slug) if x}
                 if owner_ok and singers[0] not in owner_ok:
                     report.err(
-                        f"{rel(contents)}: singer 第 1 位 {singers[0]!r} 不是归属成员，"
+                        f"{rel(contents)}: singers 第 1 位 {singers[0]!r} 不是归属成员，"
                         f"应为 {mname or slug!r}（合唱 / 客串成员放在其后）"
                     )
                 for guest in singers[1:]:

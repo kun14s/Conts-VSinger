@@ -23,7 +23,7 @@ members/
 ```
 
 - 目录名就是名字本身：不做拼音、不转小写，只允许**中文、A-Z a-z、0-9**，空格与符号会被去掉。
-- 合唱 / 客串曲目只建一份目录，放在**归属成员**（`singer` 数组第 1 位）下，不重复建目录；字段写法见 [`docs/json-spec.md`](./docs/json-spec.md)。
+- 合唱 / 客串曲目只建一份目录，放在**归属成员**（`singers` 数组第 1 位）下，不重复建目录；字段写法见 [`docs/json-spec.md`](./docs/json-spec.md)。
 - 命名规则见 [`docs/naming.md`](./docs/naming.md)。
 - 字段规范见 [`docs/json-spec.md`](./docs/json-spec.md) 与 [`schema/`](./schema/)。
 - 根目录的 `songs.py` 是本地 GUI 管理工具，可新建/编辑/删除成员与曲目。
@@ -53,11 +53,11 @@ GUI 支持：
 
 - 新建/编辑成员，直接维护 `members/<成员>/member.json`
 - 新建/编辑/删除曲目，维护 `Contents.json` 与 `Lyrics.txt`
-- **多歌手（合唱 / 客串）**：元数据表单里 `singer` 是「一行一位歌手」的文本框，可随时增删歌手；新建曲目对话框先选归属成员（主唱），再在「合唱 / 客串成员」框里按住 Ctrl 多选
+- **多歌手（合唱 / 客串）**：元数据表单里 `singers` 是「一行一位歌手」的文本框，可随时增删歌手；新建曲目对话框先选归属成员（主唱），再在「合唱 / 客串成员」框里按住 Ctrl 多选
 - **制作人员**：`producers` 不再是一个 JSON 大框，而是拆成每个子字段一个文本框，标签写成「英文键 / 中文名」——`lyricist / 作词`、`composer / 作曲`、`arranger / 编曲`、`tuner / 调教`、`mixer / 混音`、`illustrator / 曲绘`、`pv / PV 制作`，框内一行一位
 - **字段标签**：元数据页所有字段都用「英文键 / 中文名」标注，如 `releaseDate / 发布日期`、`lyricsType / 歌词收录`、`source / 信息来源`；成员页同理（`engine / 声库引擎`、`debut / 出道日期`）
 - 左侧树把合唱曲目挂在归属成员下并标注「（+乐正绫）」，同时在客串成员的「参演 · 合唱 / 客串」分组里再列一次，搜索框也能按歌手名搜
-- 保存前检查 `lyricsType`、`copyright`、`id` 与目录一致性、`releaseDate`、`producers` 等字段；`singer` 第 1 位必须与曲目所在的成员目录一致
+- 保存前检查 `lyricsType`、`copyright`、`id` 与目录一致性、`releaseDate`、`producers` 等字段；`singers` 第 1 位必须与曲目所在的成员目录一致
 - 顶部“校验”按钮调用 `tools/validate.py`
 
 > GUI 保存不会自动重建索引。提交前仍需执行：
@@ -76,15 +76,15 @@ cd Conts-VSinger
 pip install -r requirements.txt
 python tools/new_song.py "乐正绫" "直到最后一天"
 
-# 合唱 / 客串：第一个参数是归属成员（主唱），--singer 追加其他歌手，可重复
-python tools/new_song.py "洛天依" "某首合唱曲" --singer "乐正绫" --singer "言和"
+# 合唱 / 客串：第一个参数是归属成员（主唱），--singers 追加其他歌手，可重复
+python tools/new_song.py "洛天依" "某首合唱曲" --singers "乐正绫" --singers "言和"
 
 # 顺手带上时长（m:ss 或 h:mm:ss）；不填则 Contents.json 里留空串，validate.py 会提醒补
 python tools/new_song.py "乐正绫" "直到最后一天" --duration 3:20
 ```
 
 - 填写 `members/乐正绫/songs/直到最后一天/Contents.json`
-- 合唱曲目只建一份目录，放在归属成员下；`singer` 写成 `["洛天依", "乐正绫", "言和"]`，第 1 位必须是归属成员
+- 合唱曲目只建一份目录，放在归属成员下；`singers` 写成 `["洛天依", "乐正绫", "言和"]`，第 1 位必须是归属成员（单人写 `["洛天依"]`，不写裸字符串）
 - 如需收录歌词，确认版权状态后再填 `Lyrics.txt`
 
 ```bash
@@ -109,7 +109,7 @@ python tools/build_index.py --check
 |---|---|
 | id | 成员名/曲目名，必须与路径一致 |
 | title / titleAlt | 歌名 / 别名、译名、罗马音 |
-| singer | 演唱的 VSinger 成员：单人是字符串 `"洛天依"`，合唱 / 客串是数组 `["洛天依", "乐正绫"]`，**数组第 1 位是归属成员** |
+| singers | 演唱的 VSinger 成员数组：`["洛天依"]`、`["洛天依", "乐正绫"]`，**第 1 位是归属成员**，单人也是数组 |
 | releaseDate | YYYY-MM-DD |
 | duration | 曲目时长 m:ss 或 h:mm:ss，如 `3:20`；新建时默认留空，需填真实时长 |
 | producers | 作词、作曲、编曲、调教、混音、曲绘、PV（均为数组） |
@@ -162,7 +162,7 @@ python tools/build_index.py --check
 - [x] 数据规范与 Schema
 - [x] CI 校验 + 脚手架脚本
 - [x] 本地 GUI 管理工具 `songs.py`
-- [x] 合唱 / 客串多歌手（`singer` 字符串或数组）
+- [x] 合唱 / 客串多歌手（`singers` 数组，第 1 位为归属成员）
 - [ ] 样板曲目 10 首
 - [ ] 开放社区投稿
 - [ ] `songs.json` 全量索引 + 检索前端

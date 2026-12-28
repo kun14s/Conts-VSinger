@@ -34,10 +34,10 @@
 
 ### 多歌手的 [ar:] 写法
 
-`[ar:]` 与 `Contents.json` 的 `singer` 对应：多歌手用顿号 `、` 连接，顺序与 `singer` 数组一致（第 1 位是归属成员）。
+`[ar:]` 与 `Contents.json` 的 `singers` 对应：多歌手用顿号 `、` 连接，顺序与 `singers` 数组一致（第 1 位是归属成员）。
 
 ```text
-# singer: ["洛天依", "乐正绫", "言和"]
+# singers: ["洛天依", "乐正绫", "言和"]
 [ti:某首合唱曲]
 [ar:洛天依、乐正绫、言和]
 [lyrics:external]

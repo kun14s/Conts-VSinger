@@ -32,10 +32,10 @@ python songs.py
 - 点击成员节点：编辑 `members/<成员>/member.json`
 - 点击曲目节点：编辑 `Contents.json` 与 `Lyrics.txt`
 - 顶部可新建成员、新建曲目、删除当前选中项、保存、校验
-- **多歌手（合唱 / 客串）**：元数据表单里 `singer` 是「一行一位歌手」的文本框；新建曲目时先选归属成员（主唱），再在「合唱 / 客串成员」框里按住 Ctrl 多选
+- **多歌手（合唱 / 客串）**：元数据表单里 `singers` 是「一行一位歌手」的文本框；新建曲目时先选归属成员（主唱），再在「合唱 / 客串成员」框里按住 Ctrl 多选
 - 左侧树会把合唱曲目在归属成员下标注「（+乐正绫）」，同时在客串成员的「参演 · 合唱 / 客串」分组里再列一次；搜索框也可以按歌手名搜
 - 保存曲目时，若 `lyricsType` 为空或不在 `full / partial / none / external` 中，会阻止保存；`copyright` 为空/非法也会阻止保存
-- 保存曲目时，`singer` 第 1 位必须等于曲目所在的成员目录名；改了归属成员会被拦下，需另建目录
+- 保存曲目时，`singers` 第 1 位必须等于曲目所在的成员目录名；改了归属成员会被拦下，需另建目录
 - 保存成员时，检查 `id` 与目录名一致，以及 `name`、`nameEn`、`engine`、`language` 等必填项
 - “校验”按钮调用 `tools/validate.py`
 
@@ -69,9 +69,9 @@ python tools/new_song.py "乐正绫" "直到最后一天"
 # 填 members/乐正绫/songs/直到最后一天/Contents.json
 # 按需填写 Lyrics.txt（external 时把占位链接换成真实来源链接）
 
-# 合唱 / 客串：第一个参数是归属成员（主唱），--singer 追加其他歌手，可重复，
-# 也可以写成 --singer "乐正绫、言和"
-python tools/new_song.py "洛天依" "某首合唱曲" --singer "乐正绫" --singer "言和"
+# 合唱 / 客串：第一个参数是归属成员（主唱），--singers 追加其他歌手，可重复，
+# 也可以写成 --singers "乐正绫、言和"
+python tools/new_song.py "洛天依" "某首合唱曲" --singers "乐正绫" --singers "言和"
 ```
 
 ```bash
@@ -103,7 +103,7 @@ git push origin add-song-zhidaozuihouyitian
 - [ ] 若新建成员，`members/<成员>/member.json` 的 `id` 与目录名一致，必填字段完整
 - [ ] 曲目目录名 = 曲目标题本身，符合 `docs/naming.md`
 - [ ] `Contents.json` 的 `id` 等于 `<成员名>/<曲目名>`，与路径一致
-- [ ] `singer` 已填：单人写字符串；合唱 / 客串写数组，且第 1 位等于归属成员（= 曲目所在成员目录名）
+- [ ] `singers` 已填：恒为数组（单人写 `["洛天依"]`，不写裸字符串），且第 1 位等于归属成员（= 曲目所在成员目录名）
 - [ ] 合唱 / 客串涉及的其他成员，都在 `members/` 下有对应目录（否则 `validate.py` 会警告）
 - [ ] `releaseDate` 为真实日期，不是占位的 `1970-01-01`
 - [ ] `duration` 已填曲目时长（`m:ss` 或 `h:mm:ss`，如 `3:20`）。命令行 `--duration 3:20` 或 GUI 新建对话框可直接填；两个模板都会生成这个键但默认留空，`validate.py` 对留空 / 缺失只给警告，`--strict` 下会失败
@@ -122,7 +122,7 @@ git push origin add-song-zhidaozuihouyitian
 | 字段 | 单人曲目 | 合唱 / 客串曲目 |
 |---|---|---|
 | 目录位置 | `members/<成员>/songs/<曲目>/` | `members/<归属成员>/songs/<曲目>/` |
-| `singer` | `"洛天依"` | `["洛天依", "乐正绫", "言和"]` |
+| `singers` | `["洛天依"]` | `["洛天依", "乐正绫", "言和"]` |
 | 数组第 1 位 | — | 归属成员，必须等于曲目所在的成员目录名 |
 | 其余位置 | — | 合唱 / 客串成员，顺序即演唱顺序 |
 | `Lyrics.txt` 的 `[ar:]` | `[ar:洛天依]` | `[ar:洛天依、乐正绫、言和]` |

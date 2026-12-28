@@ -5,7 +5,7 @@ Conts-VSinger 曲目脚手架
 用法：
   python tools/new_song.py "洛天依" "直到最后一天"
   python tools/new_song.py "洛天依" "66CCFF" --bv BV1xx411c7xx
-  python tools/new_song.py "洛天依" "某首合唱曲" --singer "乐正绫" --singer "言和"
+  python tools/new_song.py "洛天依" "某首合唱曲" --singers "乐正绫" --singers "言和"
   python tools/new_song.py --member "言和"              # 仅创建/补齐成员
   python tools/new_song.py "洛天依" "某曲目" --dry-run  # 只打印将生成什么
 
@@ -17,8 +17,8 @@ Conts-VSinger 曲目脚手架
 
 多歌手（合唱 / 客串）：
   - 第一个参数是归属成员（主唱），曲目目录就建在它下面
-  - --singer 追加合唱 / 客串成员，可重复多次，顺序即演唱顺序
-  - Contents.json 的 singer：单人写字符串，多人写成数组，第 1 位是归属成员
+  - --singers 追加合唱 / 客串成员，可重复多次，顺序即演唱顺序（旧写法 --singer 仍可用）
+  - Contents.json 的 singers 恒为数组（单人也是 ["洛天依"]），第 1 位是归属成员
   - 客串成员目录若不存在，会顺带生成成员骨架（不覆盖已有文件）
 
 行为：
@@ -153,12 +153,14 @@ def main():
     parser.add_argument("title", nargs="?", help="曲目标题（原样作为目录名）")
     parser.add_argument("--member-only", action="store_true", help="仅创建成员目录")
     parser.add_argument(
+        "--singers",
         "--singer",
+        dest="singers",
         action="append",
         default=[],
         metavar="成员名",
         help="合唱 / 客串成员，可重复；也支持「乐正绫、言和」一次写多个。"
-        "第一个位置参数是归属成员，顺序即演唱顺序",
+        "第一个位置参数是归属成员，顺序即演唱顺序（--singer 为旧写法，仍可用）",
     )
     parser.add_argument("--bv", default="", help="B站 BV 号")
     parser.add_argument("--date", default="", help="发布日期 YYYY-MM-DD")
@@ -194,9 +196,8 @@ def main():
     song_dir = MEMBERS_DIR / member_folder / "songs" / song_folder
 
     # 归属成员固定第 1 位，其后是 --singer 传入的合唱 / 客串，去重保序
-    guests = [g for g in split_singer_args(args.singer) if g != args.member]
+    guests = [g for g in split_singer_args(args.singers) if g != args.member]
     singers = [args.member] + guests
-    singer_field = singers[0] if len(singers) == 1 else singers
 
     print(f"创建曲目：{args.member} / {args.title}")
     if guests:
@@ -211,7 +212,7 @@ def main():
         "id": f"{member_folder}/{song_folder}",
         "title": args.title,
         "titleAlt": [],
-        "singer": singer_field,
+        "singers": singers,
         # 故意留空：validate.py 会报错，逼你填真实日期（不用 1970-01-01 这类占位）
         "releaseDate": args.date or "",
         "producers": {
@@ -242,7 +243,7 @@ def main():
         args.dry_run,
     )
 
-    placeholder = lyrics_placeholder(args.title, singer_field)
+    placeholder = lyrics_placeholder(args.title, singers)
     write_if_absent(song_dir / "Lyrics.txt", placeholder, args.dry_run)
 
     duration_now = args.duration.strip() or "空串（待填）"

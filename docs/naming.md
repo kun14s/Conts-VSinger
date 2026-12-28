@@ -65,14 +65,14 @@ python tools/new_song.py "洛天依" "直到最后一天"   # → songs/直到�
 
 合唱、对唱、客串曲目**只建一份目录**，放在「归属成员」下：
 
-- 归属成员 = `Contents.json` 的 `singer` 数组第 1 位，也等于 `id` 的前半段。
+- 归属成员 = `Contents.json` 的 `singers` 数组第 1 位，也等于 `id` 的前半段。
 - 判断顺序：主唱 / 标注的第一位演唱者 → 该歌手就是归属成员；官方标注了「feat.」时，主唱在前。
-- 其余歌手只写进 `singer` 数组，不为他们复制目录：
+- 其余歌手只写进 `singers` 数组，不为他们复制目录：
 
 ```text
 members/洛天依/songs/某首合唱曲/Contents.json
   "id": "洛天依/某首合唱曲"
-  "singer": ["洛天依", "乐正绫", "言和"]
+  "singers": ["洛天依", "乐正绫", "言和"]
 ```
 
 - 归属成员一旦合并就不要再改：换归属成员等于换路径，`id` 会跟着变，外部链接失效。
@@ -90,7 +90,7 @@ members/洛天依/songs/人是猫/Contents.json   →   "id": "洛天依/人是�
 
 成员目录名必须等于 `member.json` 的 `id`；曲目目录名必须等于 `Contents.json` 的 `id` 的后半段。
 
-合唱 / 客串曲目额外一条：`singer` 数组第 1 位必须等于 `id` 的前半段（归属成员），否则 `validate.py` 报错。
+合唱 / 客串曲目额外一条：`singers` 数组第 1 位必须等于 `id` 的前半段（归属成员），否则 `validate.py` 报错。
 
 ---
 

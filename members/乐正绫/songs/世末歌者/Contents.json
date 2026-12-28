@@ -3,7 +3,9 @@
   "id": "乐正绫/世末歌者",
   "title": "世末歌者",
   "titleAlt": [],
-  "singer": "乐正绫",
+  "singers": [
+    "乐正绫"
+  ],
   "releaseDate": "2016-08-25",
   "producers": {
     "lyricist": [

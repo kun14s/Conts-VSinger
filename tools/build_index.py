@@ -4,8 +4,8 @@ Conts-VSinger 索引生成器
 
 功能：
   - 扫描 members/ 生成全量扁平索引 songs.json
-      · singer 原样保留（字符串 / 数组）
-      · singers 是拆好的名字数组，第 1 位是归属成员，其后为合唱 / 客串
+      · singers 恒为数组，第 1 位是归属成员，其后为合唱 / 客串
+      · 索引与 Contents.json 用同一个字段名，不再有 singer / singers 两套写法
   - 生成 members/index.md（成员 + 曲目一览，含「参与曲目（合唱 / 客串）」小节）
   - --check 模式：不写盘，而是比对“生成结果”与磁盘上的现有文件
       不一致（或文件缺失）→ 退出码 1，用于 CI 拦住忘记重建索引的 PR
@@ -37,7 +37,7 @@ def load_json(path):
 
 
 def singer_names(value):
-    """singer 字段 → 名字列表（字符串或字符串数组都接受，顺序保留）。"""
+    """singers 字段 → 名字列表（字段必须是数组，这里只去空并保序）。"""
     if isinstance(value, str):
         raw = [value]
     elif isinstance(value, (list, tuple)):
@@ -76,14 +76,13 @@ def scan():
             sdata = load_json(contents)
             if sdata is None:
                 continue
-            singers = singer_names(sdata.get("singer"))
+            singers = singer_names(sdata.get("singers"))
             # 精简索引条目：保留检索/展示需要的字段，去掉内部占位
             entry = {
                 "id": sdata.get("id"),
                 "title": sdata.get("title"),
                 "titleAlt": sdata.get("titleAlt", []),
-                # singer 保留原样（字符串 / 数组），singers 是拆好的数组，第 1 位为归属成员
-                "singer": sdata.get("singer"),
+                # singers 与 Contents.json 同名字段，第 1 位为归属成员
                 "singers": singers,
                 "releaseDate": sdata.get("releaseDate"),
                 "producers": sdata.get("producers", {}),
@@ -133,7 +132,7 @@ def build_member_md(members, songs):
         lines.append("| 曲目 | 演唱 | 日期 | 状态 |")
         lines.append("|---|---|---|---|")
         for s in owned:
-            singers = "、".join(s.get("singers") or []) or str(s.get("singer") or "")
+            singers = "、".join(s.get("singers") or [])
             lines.append(
                 f"| {s.get('title')} | {singers} | "
                 f"{s.get('releaseDate')} | {s.get('lyricsType')} |"
